@@ -33,6 +33,8 @@ export function screenPlaces(all: GenUiPlace[], placeIds: string[], max: number)
 
 interface UserMessageInput {
   request: string
+  /** true sin la voz: `places` son opciones cerca para elegir, no la elección del agente. */
+  candidates?: boolean
   /** Los lugares de la pantalla, en el orden del agente: el primero es el principal. */
   places: GenUiPlace[]
   itinerary: { time: string; title: string; locked: boolean }[]
@@ -46,6 +48,7 @@ interface UserMessageInput {
 /** Mensaje compacto para el modelo de UI: solo lo necesario para componer la pantalla. */
 export function buildGenUiUserMessage({
   request,
+  candidates = false,
   places,
   itinerary,
   weather,
@@ -58,6 +61,7 @@ export function buildGenUiUserMessage({
     request,
     local_time: localTime,
     weather,
+    ...(candidates && { places_are_candidates: true }),
     places: places.map((p) => ({
       id: p.id,
       name: p.name,
@@ -76,4 +80,12 @@ export function buildGenUiUserMessage({
     ...(phrase && { phrase: { translation: phrase.translation } }),
   }
   return `Armá la pantalla para este pedido. Usá solo ids de "places".\n${JSON.stringify(data)}`
+}
+
+/**
+ * Lugares para un pedido sin la voz (chip o "probá sin micrófono"): primero los de la pantalla
+ * actual (un "comparalos" habla de esos), después los de cerca; cada uno una vez.
+ */
+export function followUpPlaceIds(onScreen: string[], nearby: string[], max: number): string[] {
+  return [...new Set([...onScreen, ...nearby])].slice(0, max)
 }

@@ -22,6 +22,7 @@ export const GENUI_COMPONENTS = [
   "Phrase",
   "Story",
   "Seen",
+  "Refine",
 ] as const
 export type GenUiComponentName = (typeof GENUI_COMPONENTS)[number]
 
@@ -45,6 +46,11 @@ export const genUiSchemas = {
   Phrase: z.object({}),
   Story: z.object({}),
   Seen: z.object({}),
+  Refine: z.object({
+    options: z
+      .array(z.string())
+      .describe("2 o 3 próximos pedidos, en la voz del viajero y de máx. 4 palabras: \"Algo más cerca\", \"Armame la tarde\""),
+  }),
 } as const
 
 const descriptions: Record<GenUiComponentName, string> = {
@@ -60,6 +66,7 @@ const descriptions: Record<GenUiComponentName, string> = {
   Phrase: "La frase de `phrase` para decirle a alguien del lugar, con traducción, cómo se lee y botón para escucharla. Solo si hay `phrase`.",
   Story: "Los datos y la anécdota de `story`, como un guía. Solo si hay `story`.",
   Seen: "Lo que reconoció la cámara (`seen`): la foto del viajero, qué es y dónde está. Solo si hay `seen`; va primero.",
+  Refine: "Chips al final con lo que el viajero probablemente quiera pedir después. Tocar uno pide la pantalla siguiente, sin escribir ni hablar.",
 }
 
 /** Arma la biblioteca con los renderers que le pases (React en el cliente, null en el server). */
@@ -105,6 +112,12 @@ export function buildGenUiLibrary<C>(renderers: Record<GenUiComponentName, C>) {
   const Phrase = defineComponent({ name: "Phrase", props: genUiSchemas.Phrase, description: descriptions.Phrase, component: renderers.Phrase })
   const Story = defineComponent({ name: "Story", props: genUiSchemas.Story, description: descriptions.Story, component: renderers.Story })
   const Seen = defineComponent({ name: "Seen", props: genUiSchemas.Seen, description: descriptions.Seen, component: renderers.Seen })
+  const Refine = defineComponent({
+    name: "Refine",
+    props: genUiSchemas.Refine,
+    description: descriptions.Refine,
+    component: renderers.Refine,
+  })
   const block = z.union([
     Say.ref,
     PlaceHero.ref,
@@ -116,6 +129,7 @@ export function buildGenUiLibrary<C>(renderers: Record<GenUiComponentName, C>) {
     Phrase.ref,
     Story.ref,
     Seen.ref,
+    Refine.ref,
   ])
   const Screen = defineComponent({
     name: "Screen",
@@ -125,26 +139,32 @@ export function buildGenUiLibrary<C>(renderers: Record<GenUiComponentName, C>) {
   })
 
   return createLibrary({
-    components: [Screen, Say, PlaceHero, PlaceList, RouteMap, Compare, Stop, Timeline, Weather, Phrase, Story, Seen],
+    components: [Screen, Say, PlaceHero, PlaceList, RouteMap, Compare, Stop, Timeline, Weather, Phrase, Story, Seen, Refine],
     root: "Screen",
   })
 }
 
 export const GENUI_EXAMPLES = [
-  `root = Screen([say, hero, alts])
+  `root = Screen([say, hero, alts, next])
 say = Say("Con una hora te da justo para el Picasso.")
 hero = PlaceHero("picasso", "Arte y tenés tiempo de sobra")
-alts = PlaceList(["carnavalet", "vosges"])`,
+alts = PlaceList(["carnavalet", "vosges"])
+next = Refine(["Comparalos", "Algo al aire libre", "Armame la tarde"])`,
   `root = Screen([say, map])
 say = Say("Vamos al Picasso, te muestro por dónde.")
 map = RouteMap("picasso")`,
-  `root = Screen([say, wx, plan])
+  `root = Screen([say, wx, plan, next])
 say = Say("Te armé la tarde para llegar a la clase.")
 wx = Weather()
 plan = Timeline([s1, s2, s3])
 s1 = Stop("16:15", "picasso", null)
 s2 = Stop("17:25", "vosges", null)
-s3 = Stop("18:00", null, "Clase de cocina")`,
+s3 = Stop("18:00", null, "Clase de cocina")
+next = Refine(["Más tranquila", "Con un café"])`,
+  `root = Screen([say, cmp, next])
+say = Say("El Carnavalet te queda más cerca; el Picasso tiene mejor rating.")
+cmp = Compare(["carnavalet", "picasso"])
+next = Refine(["Llevame al más cerca", "¿Cuál cierra antes?"])`,
   `root = Screen([say, phrase])
 say = Say("Así pedís la mesa:")
 phrase = Phrase()`,

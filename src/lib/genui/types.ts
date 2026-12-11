@@ -65,6 +65,11 @@ export type GenUiRequest = {
   /** Qué mostrar, en palabras del agente: "ruta al Picasso", "compará estos cafés". */
   request: string
   placeIds: string[]
+  /**
+   * Sin la voz (chips o "probá sin micrófono"): `placeIds` son lugares cerca para elegir,
+   * no la elección del agente. La pantalla muestra solo los que responden el pedido.
+   */
+  candidates?: boolean
   story?: GenUiStory | null
   seen?: GenUiSeen | null
   phrase?: GenUiPhrase | null

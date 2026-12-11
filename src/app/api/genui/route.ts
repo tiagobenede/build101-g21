@@ -26,6 +26,7 @@ const OPENING_TIMEOUT_MS = 1_500
 const bodySchema = z.object({
   request: z.string().trim().min(1).max(300),
   placeIds: z.array(z.string().min(1).max(200)).max(6).default([]),
+  candidates: z.boolean().default(false),
   location: latLngSchema.nullable().default(null),
   story: z
     .object({ subject: z.string().max(160), facts: z.array(z.string().max(300)).max(5), anecdote: z.string().max(400).nullable() })
@@ -59,7 +60,8 @@ const SYSTEM_PROMPT = buildGenUiLibrary(
   preamble:
     "Sos el diseñador de pantallas de Polo, un guía de viaje por voz. La voz ya respondió; vos armás la pantalla que la acompaña. Escribí SOLO OpenUI Lang, sin explicaciones ni bloques de código.",
   additionalRules: [
-    "Pantallas cortas: 2 a 4 bloques. Empezá con Say (salvo con seen), con una frase propia para este pedido: nunca copies la de un ejemplo.",
+    "Pantallas cortas: 2 a 4 bloques, más un Refine al final. Empezá con Say (salvo con seen), con una frase propia para este pedido: nunca copies la de un ejemplo.",
+    "Terminá con Refine: 2 o 3 pedidos que el viajero haría después de ver ESTA pantalla (comparar, ir, sumar al plan, algo distinto). Escribilos como los diría él, sin repetir el pedido actual. Sin Refine si es 'Llevame a…' (ya está caminando).",
     "Usá solo ids que aparecen en places. Si el pedido nombra un lugar, buscalo por nombre en places.",
     "places son los lugares que el agente de voz está nombrando, en su orden: mostrá esos y ninguno más. El primero es el principal (PlaceHero, o destino de RouteMap si pide cómo llegar); los demás van en PlaceList, o en Compare si pide comparar.",
     "Si el pedido es 'Llevame a…' o cómo llegar: Say corto sin minutos ni metros (el mapa muestra los de la ruta real) y RouteMap del primero, nada más.",
@@ -70,6 +72,7 @@ const SYSTEM_PROMPT = buildGenUiLibrary(
     "Si hay phrase: Say corto y Phrase(), sin lugares salvo que el pedido los nombre.",
     "Si hay story: Say corto y Story(); si también hay un lugar en places, PlaceHero después.",
     "Si hay seen: Seen() primero; si hay story, Story() después. Sin PlaceHero del mismo lugar (Seen ya lo muestra).",
+    "Si places_are_candidates es true, el viajero tocó o escribió el pedido sin la voz: places son opciones cerca, no la elección del agente. Elegí de 1 a 3 que respondan el pedido y mostrá solo esas (o un Timeline si pide un plan).",
     "Si un lugar está cerrado (open_now false) o cierra pronto (closes_in_min chico), no lo pongas como principal sin decirlo en Say.",
     "Textos en español rioplatense.",
   ],
@@ -187,6 +190,7 @@ export async function POST(req: Request) {
   }
   const user = buildGenUiUserMessage({
     request: parsed.data.request,
+    candidates: parsed.data.candidates,
     places,
     itinerary,
     weather: data.weather,

@@ -10,6 +10,7 @@ import {
   MicIcon,
   MicOffIcon,
   PhoneOffIcon,
+  SparklesIcon,
   Volume2Icon,
   VolumeXIcon,
 } from "lucide-react"
@@ -42,6 +43,7 @@ import type { CallState, PlaceCard } from "@/hooks/voice-session-types"
 import { clientNow, useClock } from "@/hooks/use-clock"
 import type { FoundTip } from "@/app/api/translate/tips/route"
 import { distanceMeters } from "@/lib/geo"
+import { followUpPlaceIds } from "@/lib/genui/context"
 import type { GenUiPlace, GenUiRequest } from "@/lib/genui/types"
 import { addMinutesIso, zonedDateKey, zonedTimeToIso, zonedTimeValue } from "@/lib/time/zoned"
 import type { LocalTipView } from "@/lib/tips/view"
@@ -97,7 +99,7 @@ export function TalkClient({ location, nextCommitment, places, mapPlaces, stops 
   const openTranslatorRef = useRef<() => void>(() => undefined)
   const onOpenTranslator = useCallback(() => openTranslatorRef.current(), [])
   const call = useRealtimeCall(places, position, onScreen, onOpenTranslator)
-  const { note } = call
+  const { note, say } = call
 
   // Lo que el viajero toca en la pantalla también se lo contamos al agente: es uno solo.
   const ask = useCallback(
@@ -108,8 +110,9 @@ export function TalkClient({ location, nextCommitment, places, mapPlaces, stops 
     [showScreen, note]
   )
   const addToPlan = useCallback(
-    async (place: GenUiPlace) => {
-      const slot = nextHalfHour(location.timeZone)
+    async (place: GenUiPlace, time?: string) => {
+      // La hora de la parada (Timeline) si la pantalla propone una; si no, la próxima media hora.
+      const slot = time && /^\d{2}:\d{2}$/.test(time) ? time : nextHalfHour(location.timeZone)
       const startsAt = zonedTimeToIso(zonedDateKey(clientNow(), location.timeZone), slot, location.timeZone)
       const res = await addItem({
         title: null,
@@ -126,6 +129,27 @@ export function TalkClient({ location, nextCommitment, places, mapPlaces, stops 
       note(`Desde la pantalla, el viajero agregó "${place.name}" a su plan de hoy a las ${slot}.`)
     },
     [location.timeZone, note]
+  )
+
+  // Sin la voz: un chip (o "probá sin micrófono") pide la pantalla con los lugares de la pantalla
+  // actual y los de cerca, y el modelo elige cuáles mostrar.
+  const nearbyIds = useMemo(() => places.map((p) => p.id), [places])
+  const screenIdsRef = useRef<string[]>([])
+  useEffect(() => {
+    screenIdsRef.current = genui.screen?.data ? Object.keys(genui.screen.data.places) : []
+  }, [genui.screen?.data])
+  const showWithoutVoice = useCallback(
+    (request: string) =>
+      void showScreen({ request, placeIds: followUpPlaceIds(screenIdsRef.current, nearbyIds, MAX_SCREEN_PLACES), candidates: true }),
+    [showScreen, nearbyIds]
+  )
+  // Un chip de Refine: con la llamada abierta es como decírselo a Polo (contesta y arma la
+  // pantalla, uno solo); sin llamada, la pantalla se arma igual.
+  const followUp = useCallback(
+    (request: string) => {
+      if (!say(request)) showWithoutVoice(request)
+    },
+    [say, showWithoutVoice]
   )
 
   // Modo traductor: la charla con alguien del lugar pasa por acá, y lo que recomienda
@@ -351,7 +375,7 @@ export function TalkClient({ location, nextCommitment, places, mapPlaces, stops 
           {genui.screen && (
             <ScrollFade className="max-h-[45%] min-h-0 shrink-0">
               <div className="py-2">
-                <GenUiPanel key={genui.screen.id} screen={genui.screen} ask={ask} addToPlan={addToPlan} />
+                <GenUiPanel key={genui.screen.id} screen={genui.screen} ask={ask} addToPlan={addToPlan} followUp={followUp} />
               </div>
             </ScrollFade>
           )}
@@ -371,11 +395,31 @@ export function TalkClient({ location, nextCommitment, places, mapPlaces, stops 
 
           {!hasPlaces && <div className="flex-1" />}
 
+          {/* Sin micrófono (o para probar rápido): pedidos de ejemplo que arman la pantalla igual. */}
+          {!hasPlaces && !active && nearbyIds.length > 0 && (
+            <div className="animate-in fade-in relative z-10 mx-auto flex w-full max-w-md flex-col gap-2 px-4 duration-500">
+              <span className="text-muted-foreground px-1 text-[12px] font-medium">O probá sin voz</span>
+              <div className="flex flex-wrap gap-2">
+                {TRY_WITHOUT_VOICE.map((request) => (
+                  <button
+                    key={request}
+                    type="button"
+                    onClick={() => showWithoutVoice(request)}
+                    className="bg-card hover:bg-muted border-border inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-[13px] font-medium transition-colors"
+                  >
+                    <SparklesIcon className="text-brand size-3.5" />
+                    {request}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
           {hasPlaces && (
             <ScrollFade className="relative z-10 mx-auto min-h-0 w-full max-w-md flex-1 px-4 pt-28">
               <div className="flex flex-col gap-2 py-2">
                 {genui.screen ? (
-                  <GenUiPanel key={genui.screen.id} screen={genui.screen} ask={ask} addToPlan={addToPlan} />
+                  <GenUiPanel key={genui.screen.id} screen={genui.screen} ask={ask} addToPlan={addToPlan} followUp={followUp} />
                 ) : (
                   call.places.map((place) => <PlaceNotification key={place.id} place={place} now={now.getTime()} />)
                 )}
@@ -519,6 +563,12 @@ function RoundToggle({ on, onClick, label, icon }: RoundToggleProps) {
     </Button>
   )
 }
+
+/** Igual que el máximo de lugares por pantalla de /api/genui. */
+const MAX_SCREEN_PLACES = 6
+
+/** Pedidos de ejemplo para probar la pantalla generada sin hablar. */
+const TRY_WITHOUT_VOICE = ["¿Qué hay para ver cerca?", "Armame la tarde", "Compará los museos", "Un café a pocos minutos"]
 
 const SLOT_MS = 30 * 60_000
 

@@ -469,6 +469,18 @@ export function useRealtimeCall(
     if (respond) queueRef.current?.request()
   }, [])
 
+  /**
+   * Lo que el viajero tocó en un chip, como si lo hubiera dicho: el agente contesta por voz
+   * y, con sus tools, arma la pantalla (sigue siendo uno solo). Devuelve false sin llamada.
+   */
+  const say = useCallback((text: string): boolean => {
+    const conn = connRef.current
+    if (!conn) return false
+    conn.send({ type: "conversation.item.create", item: { type: "message", role: "user", content: [{ type: "input_text", text }] } })
+    queueRef.current?.request()
+    return true
+  }, [])
+
   return {
     state,
     places,
@@ -483,5 +495,6 @@ export function useRealtimeCall(
     clearPlaces,
     end: hangUp,
     note,
+    say,
   }
 }

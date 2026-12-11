@@ -36,4 +36,6 @@ export interface VoiceCall {
    * abierta se manda al abrirla; con `respond`, además le pide que hable.
    */
   note: (text: string, options?: { keep?: boolean; respond?: boolean }) => void
+  /** Un pedido tocado en la pantalla, como si el viajero lo dijera. false si no hay llamada. */
+  say: (text: string) => boolean
 }

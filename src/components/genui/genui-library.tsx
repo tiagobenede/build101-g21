@@ -7,11 +7,14 @@ import {
   BookOpenIcon,
   CalendarPlusIcon,
   CameraIcon,
+  CheckIcon,
   CloudSunIcon,
   FootprintsIcon,
   LoaderCircleIcon,
   LockIcon,
   NavigationIcon,
+  PlusIcon,
+  SparklesIcon,
   StarIcon,
   Volume2Icon,
   XIcon,
@@ -43,7 +46,10 @@ export interface GenUiEnv {
   data: GenUiData
   /** Pedir otra pantalla (ej. "Llevame" → ruta a ese lugar). */
   ask: (request: string, placeIds: string[]) => void
-  addToPlan: (place: GenUiPlace) => void
+  /** Sumar un lugar al plan de hoy; `time` (HH:MM) si la pantalla ya propone una hora. */
+  addToPlan: (place: GenUiPlace, time?: string) => void
+  /** Un pedido nuevo tocado en un chip (Refine): sigue la conversación sin escribir ni hablar. */
+  followUp: (request: string) => void
 }
 
 const GenUiEnvContext = createContext<GenUiEnv | null>(null)
@@ -277,7 +283,7 @@ function RouteMapCard({ place }: { place: GenUiPlace }) {
 }
 
 const Compare: ComponentRenderer<Props<"Compare">> = ({ props }) => {
-  const { data } = useEnv()
+  const { data, ask } = useEnv()
   // El modelo a veces repite un id: cada lugar una vez.
   const places = [...new Set(props.placeIds)].map((id) => data.places[id]).filter((p): p is GenUiPlace => Boolean(p))
   if (places.length < 2) return null
@@ -290,7 +296,8 @@ const Compare: ComponentRenderer<Props<"Compare">> = ({ props }) => {
           <tr className="text-muted-foreground text-left text-[11px]">
             <th className="px-3.5 py-2 font-semibold">Lugar</th>
             <th className="px-2 py-2 font-semibold">A pie</th>
-            <th className="px-3.5 py-2 font-semibold">Rating</th>
+            <th className="px-2 py-2 font-semibold">Rating</th>
+            <th className="px-3.5 py-2" aria-label="Ir" />
           </tr>
         </thead>
         <tbody>
@@ -298,8 +305,20 @@ const Compare: ComponentRenderer<Props<"Compare">> = ({ props }) => {
             <tr key={p.id} className="border-border border-t">
               <td className="px-3.5 py-2.5 font-medium">{p.name}</td>
               <td className={cn("px-2 py-2.5", p.walkMinutes === closest && "font-semibold text-[#248A3D]")}>{p.walkMinutes} min</td>
-              <td className={cn("px-3.5 py-2.5", p.rating === best && "font-semibold text-[#248A3D]")}>
+              <td className={cn("px-2 py-2.5", p.rating === best && "font-semibold text-[#248A3D]")}>
                 {p.rating ? `★ ${p.rating}` : "—"}
+              </td>
+              <td className="px-3.5 py-1.5 text-right">
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  className="h-8 rounded-full px-3"
+                  aria-label={`Llevame a ${p.name}`}
+                  onClick={() => ask(`Llevame a ${p.name}`, [p.id])}
+                >
+                  <NavigationIcon className="size-3.5" />
+                  Ir
+                </Button>
               </td>
             </tr>
           ))}
@@ -311,12 +330,13 @@ const Compare: ComponentRenderer<Props<"Compare">> = ({ props }) => {
 
 const Stop: ComponentRenderer<Props<"Stop">> = ({ props }) => {
   const place = usePlace(props.placeId)
-  const { data } = useEnv()
+  const { data, ask, addToPlan } = useEnv()
+  const [added, setAdded] = useState(false)
   const title = place?.name ?? props.title
   if (!title) return null
   const fixed = !place && data.itineraryTitles.some((t) => t.toLowerCase() === title.toLowerCase())
   return (
-    <div className="grid grid-cols-[44px_14px_1fr] items-start gap-2">
+    <div className="grid grid-cols-[44px_14px_1fr_auto] items-start gap-2">
       <span className="text-[13px] leading-5 font-semibold tabular-nums">{props.time}</span>
       <span className="flex justify-center pt-1">
         <span
@@ -332,10 +352,31 @@ const Stop: ComponentRenderer<Props<"Stop">> = ({ props }) => {
               <LockIcon className="size-3" /> De tu itinerario
             </>
           ) : place ? (
-            `${place.category} · ${place.walkMinutes} min a pie`
+            <button
+              type="button"
+              onClick={() => ask(`Llevame a ${place.name}`, [place.id])}
+              className="hover:text-foreground cursor-pointer underline-offset-2 hover:underline"
+            >
+              {place.category} · {place.walkMinutes} min a pie
+            </button>
           ) : null}
         </span>
       </span>
+      {place && (
+        <Button
+          size="icon"
+          variant="secondary"
+          disabled={added}
+          aria-label={added ? `${place.name} ya está en tu plan` : `Sumar ${place.name} al plan a las ${props.time}`}
+          className="size-8 rounded-full"
+          onClick={() => {
+            addToPlan(place, props.time)
+            setAdded(true)
+          }}
+        >
+          {added ? <CheckIcon className="text-brand size-4" /> : <PlusIcon className="size-4" />}
+        </Button>
+      )}
     </div>
   )
 }
@@ -511,6 +552,28 @@ const Seen: ComponentRenderer<Props<"Seen">> = () => {
   )
 }
 
+/** Chips con los próximos pedidos que propone el modelo: tocar uno arma la pantalla siguiente. */
+const Refine: ComponentRenderer<Props<"Refine">> = ({ props }) => {
+  const { followUp } = useEnv()
+  const options = [...new Set(props.options.map((o) => o.trim()).filter(Boolean))].slice(0, 3)
+  if (options.length === 0) return null
+  return (
+    <div className="flex flex-wrap gap-2 pt-0.5" role="group" aria-label="Seguir con">
+      {options.map((option) => (
+        <button
+          key={option}
+          type="button"
+          onClick={() => followUp(option)}
+          className="bg-card hover:bg-muted border-border inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-[13px] font-medium transition-colors"
+        >
+          <SparklesIcon className="text-brand size-3.5" />
+          {option}
+        </button>
+      ))}
+    </div>
+  )
+}
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- cada renderer tipa sus props; el registro los guarda juntos
 const renderers: Record<GenUiComponentName, ComponentRenderer<any>> = {
   Screen,
@@ -525,6 +588,7 @@ const renderers: Record<GenUiComponentName, ComponentRenderer<any>> = {
   Phrase,
   Story,
   Seen,
+  Refine,
 }
 
 /** Biblioteca del cliente: mismos nombres y esquemas que el prompt del server. */

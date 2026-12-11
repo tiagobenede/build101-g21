@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { buildGenUiUserMessage, namedPlaceIds, screenPlaces } from "./context"
+import { buildGenUiUserMessage, followUpPlaceIds, namedPlaceIds, screenPlaces } from "./context"
 import type { GenUiPlace } from "./types"
 
 const place = (id: string, walk: number): GenUiPlace => ({
@@ -72,3 +72,22 @@ describe("namedPlaceIds", () => {
   })
 })
 
+
+describe("followUpPlaceIds", () => {
+  it("pone primero los de la pantalla, después los de cerca, sin repetir y con máximo", () => {
+    expect(followUpPlaceIds(["c", "a"], ["a", "b", "d", "e"], 4)).toEqual(["c", "a", "b", "d"])
+  })
+
+  it("sin pantalla, usa los de cerca", () => {
+    expect(followUpPlaceIds([], ["a", "b"], 6)).toEqual(["a", "b"])
+  })
+})
+
+describe("buildGenUiUserMessage con candidatos", () => {
+  const base = { request: "Un café cerca", places: [place("a", 2)], itinerary: [], weather: null, localTime: "16:00" }
+
+  it("marca los lugares como candidatos solo sin la voz", () => {
+    expect(buildGenUiUserMessage({ ...base, candidates: true })).toContain('"places_are_candidates":true')
+    expect(buildGenUiUserMessage(base)).not.toContain("places_are_candidates")
+  })
+})

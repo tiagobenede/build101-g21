@@ -79,6 +79,7 @@ const SAMPLES: { title: string; note: string; lang: string; needsMap?: boolean }
   { title: "Phrase", note: "Frase para decirle a alguien; el botón la lee con la voz del sistema.", lang: `root = Screen([s, p])\ns = Say("Decilo así, tranqui.")\np = Phrase()` },
   { title: "Story", note: "Los datos y la anécdota de place_facts.", lang: `root = Screen([s, t])\ns = Say("El Picasso tiene historia.")\nt = Story()` },
   { title: "Seen", note: "Lo que reconoció la cámara, con tu foto.", lang: `root = Screen([v])\nv = Seen()` },
+  { title: "Refine", note: "Próximos pedidos que propone el modelo; tocar uno arma la pantalla siguiente.", lang: `root = Screen([r])\nr = Refine(["Comparalos", "Algo al aire libre", "Armame la tarde"])` },
   { title: "RouteMap", note: "Caminata en el mapa (usa Google Maps + Routes).", lang: `root = Screen([m])\nm = RouteMap("picasso")`, needsMap: true },
   ...GENUI_EXAMPLES.map((lang, i) => ({
     title: `Pantalla completa ${i + 1}`,
@@ -94,7 +95,8 @@ export function GenUiGallery() {
   const env: GenUiEnv = {
     data: DATA,
     ask: (request, ids) => setLog((l) => [`ask("${request}", [${ids.join(", ")}])`, ...l].slice(0, 4)),
-    addToPlan: (p) => setLog((l) => [`addToPlan(${p.name})`, ...l].slice(0, 4)),
+    addToPlan: (p, time) => setLog((l) => [`addToPlan(${p.name}${time ? `, ${time}` : ""})`, ...l].slice(0, 4)),
+    followUp: (request) => setLog((l) => [`followUp("${request}")`, ...l].slice(0, 4)),
   }
 
   return (
