@@ -43,8 +43,16 @@ export function screenFor({ request = "", places = [], itinerary_today = [], loc
       const t = h * 60 + m + mins
       return `${String(Math.floor(t / 60) % 24).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`
     }
-    const stops = ids.slice(0, 2).map((id, i) => `s${i + 1} = Stop(${q(at(15 + i * 70))}, ${q(id)}, null)`)
-    const fixed = itinerary_today[0] ? [`s3 = Stop(${q(itinerary_today[0].time)}, null, ${q(itinerary_today[0].title)})`] : []
+    // Two stops spread before the fixed plan (or over the next hours), then the fixed plan itself.
+    const shown = new Set(places.map((p) => p.name))
+    const lock = itinerary_today.find((i) => i.time > local_time && !shown.has(i.title))
+    const minsTo = (time) => {
+      const [lh, lm] = time.split(":").map(Number)
+      return lh * 60 + lm - (h * 60 + m)
+    }
+    const gap = lock ? minsTo(lock.time) : 150
+    const stops = ids.slice(0, 2).map((id, i) => `s${i + 1} = Stop(${q(at(Math.max(1, Math.round((gap * (i + 1)) / 3))))}, ${q(id)}, null)`)
+    const fixed = lock ? [`s3 = Stop(${q(lock.time)}, null, ${q(lock.title)})`] : []
     const names = [...stops, ...fixed].map((l) => l.split(" =")[0])
     return [
       "root = Screen([say, plan, next])",

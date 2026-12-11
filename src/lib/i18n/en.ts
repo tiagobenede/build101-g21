@@ -1,5 +1,14 @@
 /** Traducciones al inglés, con el texto en castellano como clave (ver shared.ts). */
 export const EN: Record<string, string> = {
+  // burn
+  "Sumé 1 parada a tu día.": "Added 1 stop to your day.",
+  "Sumé {n} paradas a tu día.": "Added {n} stops to your day.",
+  "Todo en tu día": "All in your day",
+  "Sumar todo a mi día": "Add all to my day",
+  "Volver a la pantalla": "Back to the screen",
+  "Lo que diría un chatbot": "What a chatbot would say",
+  "Un chatbot cualquiera": "A typical chatbot",
+  "{words} palabras, ~{seconds} s de lectura y ningún botón. Polo: una pantalla y un toque.": "{words} words, ~{seconds} s to read and not a single button. Polo: one screen, one tap.",
   // categories
   "Museo": "Museum",
   "Mercado": "Market",

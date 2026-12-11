@@ -95,7 +95,10 @@ export function GenUiGallery() {
   const env: GenUiEnv = {
     data: DATA,
     ask: (request, ids) => setLog((l) => [`ask("${request}", [${ids.join(", ")}])`, ...l].slice(0, 4)),
-    addToPlan: (p, time) => setLog((l) => [`addToPlan(${p.name}${time ? `, ${time}` : ""})`, ...l].slice(0, 4)),
+    addToPlan: async (p, time) => {
+      setLog((l) => [`addToPlan(${p.name}${time ? `, ${time}` : ""})`, ...l].slice(0, 4))
+      return true
+    },
     followUp: (request) => setLog((l) => [`followUp("${request}")`, ...l].slice(0, 4)),
   }
 

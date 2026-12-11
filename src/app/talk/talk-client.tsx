@@ -113,7 +113,7 @@ export function TalkClient({ location, nextCommitment, places, mapPlaces, stops 
     [showScreen, note]
   )
   const addToPlan = useCallback(
-    async (place: GenUiPlace, time?: string) => {
+    async (place: GenUiPlace, time?: string, opts?: { quiet?: boolean }): Promise<boolean> => {
       // La hora de la parada (Timeline) si la pantalla propone una; si no, la próxima media hora.
       const slot = time && /^\d{2}:\d{2}$/.test(time) ? time : nextHalfHour(location.timeZone)
       const startsAt = zonedTimeToIso(zonedDateKey(clientNow(), location.timeZone), slot, location.timeZone)
@@ -127,9 +127,13 @@ export function TalkClient({ location, nextCommitment, places, mapPlaces, stops 
         sourceRef: null,
         locked: null,
       })
-      if (!res.ok) return void toast.error(t(res.error))
-      toast.success(t("{name} quedó en tu plan a las {time}.", { name: place.name, time: slot }))
+      if (!res.ok) {
+        toast.error(t(res.error))
+        return false
+      }
+      if (!opts?.quiet) toast.success(t("{name} quedó en tu plan a las {time}.", { name: place.name, time: slot }))
       note(`Desde la pantalla, el viajero agregó "${place.name}" a su plan de hoy a las ${slot}.`)
+      return true
     },
     [location.timeZone, note, t]
   )

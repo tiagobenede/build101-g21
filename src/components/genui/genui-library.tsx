@@ -20,8 +20,9 @@ import {
   XIcon,
 } from "lucide-react"
 import dynamic from "next/dynamic"
-import { createContext, useContext, useState, type ReactNode } from "react"
+import { createContext, useContext, useMemo, useState, type ReactNode } from "react"
 import { createPortal } from "react-dom"
+import { toast } from "sonner"
 
 import { useT } from "@/components/i18n/lang-provider"
 import { CategoryIcon, categoryColor } from "@/components/rumbo/category-icon"
@@ -47,8 +48,11 @@ export interface GenUiEnv {
   data: GenUiData
   /** Pedir otra pantalla (ej. "Llevame" → ruta a ese lugar). */
   ask: (request: string, placeIds: string[]) => void
-  /** Sumar un lugar al plan de hoy; `time` (HH:MM) si la pantalla ya propone una hora. */
-  addToPlan: (place: GenUiPlace, time?: string) => void
+  /**
+   * Sumar un lugar al plan de hoy; `time` (HH:MM) si la pantalla ya propone una hora.
+   * `quiet`: sin aviso propio (el que suma varios avisa una vez). Resuelve si quedó guardado.
+   */
+  addToPlan: (place: GenUiPlace, time?: string, opts?: { quiet?: boolean }) => Promise<boolean>
   /** Un pedido nuevo tocado en un chip (Refine): sigue la conversación sin escribir ni hablar. */
   followUp: (request: string) => void
 }
@@ -173,7 +177,7 @@ const PlaceHero: ComponentRenderer<Props<"PlaceHero">> = ({ props }) => {
             <NavigationIcon className="size-3.5" />
             {t("Llevame")}
           </Button>
-          <Button size="sm" variant="secondary" className="h-9 rounded-full" onClick={() => addToPlan(place)}>
+          <Button size="sm" variant="secondary" className="h-9 rounded-full" onClick={() => void addToPlan(place)}>
             <CalendarPlusIcon className="size-3.5" />
             {t("Al plan")}
           </Button>
@@ -342,9 +346,10 @@ const Compare: ComponentRenderer<Props<"Compare">> = ({ props }) => {
 
 const Stop: ComponentRenderer<Props<"Stop">> = ({ props }) => {
   const place = usePlace(props.placeId)
-  const { data, ask, addToPlan } = useEnv()
+  const { data, ask } = useEnv()
   const t = useT()
-  const [added, setAdded] = useState(false)
+  const plan = useContext(TimelineContext)
+  const added = place ? (plan?.added.has(place.id) ?? false) : false
   // Un título del plan de demo se muestra traducido (el modelo lo copia tal cual, como pide el prompt).
   const title = place?.name ?? (props.title ? t(props.title) : null)
   if (!title) return null
@@ -388,10 +393,7 @@ const Stop: ComponentRenderer<Props<"Stop">> = ({ props }) => {
               : t("Sumar {name} al plan a las {time}", { name: place.name, time: props.time })
           }
           className="size-8 rounded-full"
-          onClick={() => {
-            addToPlan(place, props.time)
-            setAdded(true)
-          }}
+          onClick={() => void plan?.add(place, props.time)}
         >
           {added ? <CheckIcon className="text-brand size-4" /> : <PlusIcon className="size-4" />}
         </Button>
@@ -400,15 +402,81 @@ const Stop: ComponentRenderer<Props<"Stop">> = ({ props }) => {
   )
 }
 
-const Timeline: ComponentRenderer<{ stops: unknown[] }> = ({ props, renderNode }) => (
-  <div className="bg-card rounded-[18px] px-3.5 pt-3">
-    {props.stops.map((stop, i) => (
-      <div key={i} className="animate-in fade-in slide-in-from-left-2 fill-mode-both duration-500" style={{ animationDelay: `${i * 60}ms` }}>
-        {renderNode(stop)}
+/** Lo que el Timeline comparte con sus paradas: qué lugares ya quedaron en el plan. */
+const TimelineContext = createContext<{
+  added: ReadonlySet<string>
+  add: (place: GenUiPlace, time: string, opts?: { quiet?: boolean }) => Promise<boolean>
+} | null>(null)
+
+type StopNode = { typeName?: string; props?: { time?: unknown; placeId?: unknown } }
+
+const Timeline: ComponentRenderer<{ stops: unknown[] }> = ({ props, renderNode }) => {
+  const { data, addToPlan } = useEnv()
+  const t = useT()
+  const [added, setAdded] = useState<ReadonlySet<string>>(new Set())
+  const [adding, setAdding] = useState(false)
+  const plan = useMemo(
+    () => ({
+      added,
+      add: async (place: GenUiPlace, time: string, opts?: { quiet?: boolean }) => {
+        const ok = await addToPlan(place, time, opts)
+        if (ok) setAdded((prev) => new Set(prev).add(place.id))
+        return ok
+      },
+    }),
+    [added, addToPlan]
+  )
+  // Las paradas que son lugares (las fijas del itinerario ya están en el plan).
+  const placeStops = (props.stops as StopNode[]).flatMap((node) => {
+    const place = typeof node?.props?.placeId === "string" ? data.places[node.props.placeId] : undefined
+    const time = typeof node?.props?.time === "string" ? node.props.time : null
+    return place && time ? [{ place, time }] : []
+  })
+  const pending = placeStops.filter((s) => !added.has(s.place.id))
+
+  const addAll = async () => {
+    setAdding(true)
+    let count = 0
+    for (const stop of pending) if (await plan.add(stop.place, stop.time, { quiet: true })) count++
+    setAdding(false)
+    if (count > 0) toast.success(count === 1 ? t("Sumé 1 parada a tu día.") : t("Sumé {n} paradas a tu día.", { n: count }))
+  }
+
+  return (
+    <TimelineContext.Provider value={plan}>
+      <div className="bg-card rounded-[18px] px-3.5 pt-3">
+        {props.stops.map((stop, i) => (
+          <div key={i} className="animate-in fade-in slide-in-from-left-2 fill-mode-both duration-500" style={{ animationDelay: `${i * 60}ms` }}>
+            {renderNode(stop)}
+          </div>
+        ))}
+        {placeStops.length > 1 && (
+          <div className="border-border -mx-3.5 border-t px-3.5 py-2.5">
+            <Button
+              size="sm"
+              className="h-9 w-full rounded-full"
+              disabled={adding || pending.length === 0}
+              aria-busy={adding}
+              onClick={() => void addAll()}
+            >
+              {pending.length === 0 ? (
+                <>
+                  <CheckIcon className="size-4" />
+                  {t("Todo en tu día")}
+                </>
+              ) : (
+                <>
+                  {adding ? <LoaderCircleIcon className="size-4 animate-spin" /> : <CalendarPlusIcon className="size-4" />}
+                  {t("Sumar todo a mi día")}
+                </>
+              )}
+            </Button>
+          </div>
+        )}
       </div>
-    ))}
-  </div>
-)
+    </TimelineContext.Provider>
+  )
+}
 
 const Weather: ComponentRenderer<Props<"Weather">> = () => {
   const { data } = useEnv()
@@ -562,7 +630,7 @@ const Seen: ComponentRenderer<Props<"Seen">> = () => {
                 {t("Llevame")}
               </Button>
             )}
-            <Button size="sm" variant="secondary" className="h-9 rounded-full" onClick={() => addToPlan(place)}>
+            <Button size="sm" variant="secondary" className="h-9 rounded-full" onClick={() => void addToPlan(place)}>
               <CalendarPlusIcon className="size-3.5" />
               {t("Al plan")}
             </Button>
