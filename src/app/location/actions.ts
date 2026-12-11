@@ -5,6 +5,7 @@ import { z } from "zod"
 
 import { distanceMeters } from "@/lib/geo"
 import { REFRESH_DISTANCE_M } from "@/lib/location/simulate"
+import { getUiLang } from "@/lib/i18n/server"
 import { checkProximity } from "@/lib/proximity/engine"
 import { createClient } from "@/lib/supabase/server"
 import { serverNow } from "@/lib/time/server-clock"
@@ -50,7 +51,7 @@ export async function savePing(input: PingInput): Promise<PingResult> {
     const position = { lat: parsed.data.lat, lng: parsed.data.lng }
     const now = await serverNow()
     after(async () => {
-      await checkProximity(await createClient(), user.id, position, now).catch((err: unknown) =>
+      await checkProximity(await createClient(), user.id, position, now, await getUiLang()).catch((err: unknown) =>
         console.error("[proximity]", err instanceof Error ? err.message : err)
       )
     })

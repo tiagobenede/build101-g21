@@ -1,5 +1,6 @@
 import type { ItineraryItem, TravelerContext } from "@/lib/data/session"
 
+import type { UiLang } from "@/lib/i18n/shared"
 import { countryLanguage, LANGUAGES } from "@/lib/translate/config"
 import { zonedDateKey } from "@/lib/time/zoned"
 
@@ -26,6 +27,8 @@ interface InstructionsInput {
   recentTranslation?: string | null
   now: Date
   timeZone: string
+  /** En qué idioma habla Polo con el viajero (castellano por defecto). */
+  lang?: UiLang
 }
 
 export type LocalTipLine = { placeName: string; what: string; why: string | null; recommender: string | null }
@@ -131,10 +134,11 @@ function constraintsLine({ dietary, mobility, dailyBudget, pace, schedule }: Tra
  * Qué idioma se habla donde está. Si es castellano, como el viajero, el traductor y las
  * frases no tienen sentido: sin esta línea el agente los ofrece igual (y en francés).
  */
-export function languageLine(countryCode: string | null, firstName = "el viajero"): string | null {
+export function languageLine(countryCode: string | null, firstName = "el viajero", speaks: UiLang = "es"): string | null {
   const lang = countryLanguage(countryCode)
-  if (lang === "es") {
-    return `Acá se habla castellano, como ${firstName}: no ofrezcas el traductor ni uses show_phrase, aunque un mensaje del sistema lo sugiera. Si pregunta cómo decir algo, contestale directo.`
+  if (lang === speaks) {
+    const name = LANGUAGES[speaks]
+    return `Acá se habla ${speaks === "es" ? "castellano" : name}, como ${firstName}: no ofrezcas el traductor ni uses show_phrase, aunque un mensaje del sistema lo sugiera. Si pregunta cómo decir algo, contestale directo.`
   }
   return lang ? `Idioma local: ${LANGUAGES[lang]}. Las frases de show_phrase van en ese idioma.` : null
 }
@@ -150,8 +154,12 @@ export function locationLine(label: string, address: string | null): string {
  * Pedido de saludo al abrir la llamada, con el nombre escrito: el modelo mini no lo
  * toma de las instrucciones y preguntaba "¿cómo te llamás?".
  */
-export const greetingPrompt = (firstName: string) =>
-  `Empezó la llamada. Saludá a ${firstName} por su nombre con una sola frase de no más de 12 palabras, como alguien que la acompaña en el viaje. Como mucho un dato del momento (el clima o dónde está); no hables del plan ni ofrezcas opciones todavía. No le preguntes cómo se llama ni cuánto tiempo tiene.`
+export const greetingPrompt = (firstName: string, lang: UiLang = "es") =>
+  `${lang === "en" ? "(Answer in English.) " : ""}Empezó la llamada. Saludá a ${firstName} por su nombre con una sola frase de no más de 12 palabras, como alguien que la acompaña en el viaje. Como mucho un dato del momento (el clima o dónde está); no hables del plan ni ofrezcas opciones todavía. No le preguntes cómo se llama ni cuánto tiempo tiene.`
+
+/** Primera línea en inglés: el resto de las instrucciones queda en castellano (las entiende igual). */
+const ENGLISH_VOICE = (firstName: string) =>
+  `You are Polo, a voice travel guide. You talk with ${firstName} in ENGLISH, warm, natural and direct, like a friend who knows the city. The rest of these instructions are written in Spanish: follow them, but always speak English (the 40-word limit applies to your English answers). Say place names as locals do. Tool arguments that are free text (like the query of search_places or web_search) can be in English.`
 
 /**
  * Instrucciones compactas: todo el contexto va acá (no por tools) para que se
@@ -167,6 +175,7 @@ export function buildInstructions({
   recentTranslation = null,
   now,
   timeZone,
+  lang = "es",
 }: InstructionsInput): string {
   const companions = ctx.companions ?? []
   const places = pickContextPlaces(ctx.nearby, MAX_PLACES_IN_CONTEXT)
@@ -177,7 +186,7 @@ export function buildInstructions({
     ? `Próximo compromiso: "${nextCommitment.title}" a las ${formatTime(new Date(nextCommitment.starts_at), timeZone)}.`
     : "No tiene compromisos próximos hoy."
 
-  return `Sos Polo, guía de viaje por voz. Hablás con ${ctx.firstName} en español rioplatense, cálido y directo: usá vos, nunca tú (decí "con vos", no "contigo"; "dejame", "fijate", "mirá" y "decime", nunca "déjame", "fíjate" ni "dime").
+  return `${lang === "en" ? ENGLISH_VOICE(ctx.firstName) : `Sos Polo, guía de viaje por voz. Hablás con ${ctx.firstName} en español rioplatense, cálido y directo: usá vos, nunca tú (decí "con vos", no "contigo"; "dejame", "fijate", "mirá" y "decime", nunca "déjame", "fíjate" ni "dime").`}
 Respondé en 1 o 2 oraciones (máx. 40 palabras), salvo cuando te pide que le cuentes de un lugar o una obra (ver abajo). Nada de listas ni disclaimers. Charlá natural, como alguien que la acompaña: no hagas preguntas de formulario. Si falta un dato clave, hacé una sola pregunta corta.
 
 Ahora es ${nowLine(now, timeZone)}, hora local. Ubicación: ${locationLine(ctx.locationLabel, address)}${weather ? ` Clima: ${weather}` : ""}${where ? `\nDónde está exacto: ${where}` : ""}
@@ -185,7 +194,7 @@ Gustos (en orden de importancia): ${ctx.interests.join(", ")}.${ctx.travelStyle 
 ${[
   constraintsLine(ctx.constraints),
   ctx.profileSummary ? `Lo que aprendiste de ${ctx.firstName}: ${ctx.profileSummary}` : null,
-  languageLine(ctx.countryCode ?? null, ctx.firstName),
+  languageLine(ctx.countryCode ?? null, ctx.firstName, lang),
   localTipsLine(localTips),
   recentTranslation,
   companionsLine(companions, ctx.firstName),

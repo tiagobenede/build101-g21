@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, type RefObject } from "react"
 
+import { useT } from "@/components/i18n/lang-provider"
 import { cn } from "@/lib/utils"
 
 /** Barras de la onda: la más nueva entra por la derecha. */
@@ -25,6 +26,7 @@ interface MicWaveProps {
  * Un requestAnimationFrame escribe las alturas directo en el DOM (sin re-renders).
  */
 export function MicWave({ volumeRef, muted = false, className }: MicWaveProps) {
+  const t = useT()
   const barRefs = useRef<(HTMLSpanElement | null)[]>([])
   const mutedRef = useRef(muted)
 
@@ -56,7 +58,7 @@ export function MicWave({ volumeRef, muted = false, className }: MicWaveProps) {
   return (
     <div
       role="img"
-      aria-label={muted ? "Micrófono silenciado" : "Nivel de tu micrófono"}
+      aria-label={muted ? t("Micrófono silenciado") : t("Nivel de tu micrófono")}
       className={cn("flex h-7 items-center justify-center gap-[3px]", className)}
     >
       {Array.from({ length: BARS }, (_, i) => (

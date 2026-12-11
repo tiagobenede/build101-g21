@@ -5,6 +5,7 @@ import { useState, useTransition } from "react"
 import { toast } from "sonner"
 
 import { setItemStatus, undo } from "@/app/itinerary/actions"
+import { useT } from "@/components/i18n/lang-provider"
 import { GroupedList, Section } from "@/components/rumbo/section"
 import { Button } from "@/components/ui/button"
 import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@/components/ui/item"
@@ -42,24 +43,25 @@ export function ItinerarySection({ items, places, timeZone, today, companionName
   const [editing, setEditing] = useState<ItineraryItem | null>(null)
   const [adding, setAdding] = useState(false)
   const [pending, startTransition] = useTransition()
+  const t = useT()
 
   const run = (action: () => Promise<{ ok: true } | { ok: false; error: string }>, success?: string) =>
     startTransition(async () => {
       const res = await action()
-      if (!res.ok) toast.error(res.error)
-      else if (success) toast.success(success)
+      if (!res.ok) toast.error(t(res.error))
+      else if (success) toast.success(t(success))
     })
 
   return (
     <Section
-      title="Hoy"
+      title={t("Hoy")}
       action={
         <div className="flex items-center gap-1">
           <Button
             variant="ghost"
             size="icon"
             className="text-muted-foreground rounded-full"
-            aria-label="Deshacer el último cambio"
+            aria-label={t("Deshacer el último cambio")}
             disabled={pending}
             onClick={() => run(undo, "Listo, volví al plan anterior.")}
           >
@@ -69,7 +71,7 @@ export function ItinerarySection({ items, places, timeZone, today, companionName
             variant="ghost"
             size="icon"
             className="text-brand rounded-full"
-            aria-label="Agregar actividad"
+            aria-label={t("Agregar actividad")}
             onClick={() => setAdding(true)}
           >
             <PlusIcon className="size-5" />
@@ -80,7 +82,7 @@ export function ItinerarySection({ items, places, timeZone, today, companionName
       {items.length === 0 ? (
         <GroupedList>
           <button type="button" className="text-muted-foreground px-4 py-6 text-center text-[15px]" onClick={() => setAdding(true)}>
-            No tenés nada para hoy. Tocá + para sumar algo.
+            {t("No tenés nada para hoy. Tocá + para sumar algo.")}
           </button>
         </GroupedList>
       ) : (
@@ -118,8 +120,9 @@ interface ItineraryRowProps {
 function ItineraryRow({ item, addedBy, timeZone, disabled, onToggleDone, onOpen }: ItineraryRowProps) {
   const done = item.status === "done"
   const skipped = item.status === "skipped"
-  const source = addedBy ? { text: `Lo sumó ${addedBy}`, icon: UsersIcon } : SOURCE_LABEL[item.source]
-  const details = [skipped ? "Salteada" : null, item.notes].filter(Boolean).join(" · ")
+  const t = useT()
+  const source = addedBy ? { text: t("Lo sumó {name}", { name: addedBy }), icon: UsersIcon } : SOURCE_LABEL[item.source]
+  const details = [skipped ? t("Salteada") : null, item.notes && t(item.notes)].filter(Boolean).join(" · ")
 
   return (
     <Item className="rounded-none px-4 py-3">
@@ -128,7 +131,7 @@ function ItineraryRow({ item, addedBy, timeZone, disabled, onToggleDone, onOpen 
           type="button"
           disabled={disabled}
           onClick={onToggleDone}
-          aria-label={done ? "Marcar como pendiente" : "Marcar como hecha"}
+          aria-label={done ? t("Marcar como pendiente") : t("Marcar como hecha")}
           aria-pressed={done}
           className={cn(
             "flex size-6 cursor-pointer items-center justify-center rounded-full border-2 transition-colors",
@@ -144,14 +147,15 @@ function ItineraryRow({ item, addedBy, timeZone, disabled, onToggleDone, onOpen 
         </span>
         <ItemContent className="min-w-0">
           <ItemTitle className={cn("text-[15px]", done && "text-muted-foreground line-through", skipped && "text-muted-foreground")}>
-            {item.title}
+            {/* Los títulos del plan de demo tienen traducción; los que escribe el viajero quedan tal cual. */}
+            {t(item.title)}
           </ItemTitle>
           {(details || source) && (
             <ItemDescription className="flex items-center gap-1 truncate text-[13px]">
               {source && (
                 <span className="text-brand inline-flex shrink-0 items-center gap-1">
                   <source.icon className="size-3" />
-                  {source.text}
+                  {t(source.text)}
                 </span>
               )}
               {source && details && <span>·</span>}
@@ -162,7 +166,7 @@ function ItineraryRow({ item, addedBy, timeZone, disabled, onToggleDone, onOpen 
       </button>
       {item.locked && (
         <ItemActions>
-          <LockIcon className="text-muted-foreground size-4" aria-label="Reserva" />
+          <LockIcon className="text-muted-foreground size-4" aria-label={t("Reserva")} />
         </ItemActions>
       )}
     </Item>

@@ -3,6 +3,7 @@
 import { ArrowLeftRightIcon, CircleHelpIcon, MicIcon, Volume2Icon, XIcon } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 
+import { useT, useUiLang } from "@/components/i18n/lang-provider"
 import { ScrollFade } from "@/components/rumbo/scroll-fade"
 import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
@@ -61,6 +62,7 @@ export function TranslatorPanel({ location, defaultTheirLang, onTurn, onExit, ch
       alive = false
     }
   }, [])
+  const tr = useT()
   const t = useTranslator({
     myLang,
     theirLang,
@@ -163,21 +165,21 @@ export function TranslatorPanel({ location, defaultTheirLang, onTurn, onExit, ch
       <section className="mx-auto flex min-h-0 w-full max-w-md flex-1 flex-col gap-3 px-4 pt-[calc(max(0.75rem,env(safe-area-inset-top))+3.25rem)]">
         <div className="flex items-start justify-between gap-2">
           <div>
-            <h1 className="text-[28px] leading-tight font-bold tracking-tight">Traductor</h1>
-            <p className="text-muted-foreground text-[15px]">Para hablar con alguien del lugar</p>
+            <h1 className="text-[28px] leading-tight font-bold tracking-tight">{tr("Traductor")}</h1>
+            <p className="text-muted-foreground text-[15px]">{tr("Para hablar con alguien del lugar")}</p>
           </div>
-          <Button variant="secondary" size="icon" className="bg-card mt-1 rounded-full" aria-label="Cerrar traductor" onClick={onExit}>
+          <Button variant="secondary" size="icon" className="bg-card mt-1 rounded-full" aria-label={tr("Cerrar traductor")} onClick={onExit}>
             <XIcon className="size-5" />
           </Button>
         </div>
 
         <div className="bg-card flex items-center gap-1 rounded-2xl p-1.5">
-          <LangSelect label="Yo hablo" value={myLang} onChange={setMyLang} disabled={busy} />
+          <LangSelect label={tr("Yo hablo")} value={myLang} onChange={setMyLang} disabled={busy} />
           <Button
             variant="ghost"
             size="icon"
             className="text-brand shrink-0 rounded-full"
-            aria-label="Invertir idiomas"
+            aria-label={tr("Invertir idiomas")}
             disabled={busy}
             onClick={() => {
               setMyLang(theirLang)
@@ -186,7 +188,7 @@ export function TranslatorPanel({ location, defaultTheirLang, onTurn, onExit, ch
           >
             <ArrowLeftRightIcon className="size-4" />
           </Button>
-          <LangSelect label="La otra persona" value={theirLang} onChange={chooseTheirLang} disabled={busy} />
+          <LangSelect label={tr("La otra persona")} value={theirLang} onChange={chooseTheirLang} disabled={busy} />
         </div>
 
         <ScrollFade className="min-h-0 flex-1">
@@ -209,7 +211,7 @@ export function TranslatorPanel({ location, defaultTheirLang, onTurn, onExit, ch
                 className="text-muted-foreground inline-flex items-center gap-1 self-center text-[13px]"
               >
                 <CircleHelpIcon className="size-3.5" />
-                ¿Cómo se usa?
+                {tr("¿Cómo se usa?")}
               </button>
             )}
             {t.utterances.map((u) => (
@@ -236,7 +238,7 @@ export function TranslatorPanel({ location, defaultTheirLang, onTurn, onExit, ch
                       )}
                     >
                       <Volume2Icon className="size-3" />
-                      Repetir
+                      {tr("Repetir")}
                     </button>
                   </div>
                 )}
@@ -250,13 +252,13 @@ export function TranslatorPanel({ location, defaultTheirLang, onTurn, onExit, ch
 
       <footer className="mx-auto w-full max-w-md px-4 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
         <p className="text-muted-foreground mb-3 text-center text-[13px]">
-          {STATUS[t.state]}
+          {tr(STATUS[t.state])}
           {t.spentUsd > 0 && <span className="tabular-nums"> · US${t.spentUsd.toFixed(3)}</span>}
         </p>
         <div className="flex items-center gap-3">
           {/* Como las burbujas: la otra persona a la izquierda, yo a la derecha. */}
-          <SpeakButton who="them" label="Habla la otra persona" lang={LANGUAGES[theirLang]} t={t} onPress={press} />
-          <SpeakButton who="me" label="Hablo yo" lang={LANGUAGES[myLang]} t={t} onPress={press} />
+          <SpeakButton who="them" label={tr("Habla la otra persona")} lang={LANGUAGES[theirLang]} t={t} onPress={press} />
+          <SpeakButton who="me" label={tr("Hablo yo")} lang={LANGUAGES[myLang]} t={t} onPress={press} />
         </div>
       </footer>
     </>
@@ -347,7 +349,12 @@ function writeHelpHidden(hidden: boolean) {
 }
 
 function HowItWorks({ theirLang, onHide }: { theirLang: string; onHide: () => void }) {
-  const steps = [
+  const t = useT()
+  const steps = useUiLang() === "en" ? [
+    <>When the other person ({theirLang}) speaks, tap <b>They speak</b>, and again when they finish.</>,
+    <>To answer, <b>I speak</b>. <b>Repeat</b> plays a translation again.</>,
+    <>If they recommend a place, it shows up below, gets saved, and I&apos;ll tell you when you pass by.</>,
+  ] : [
     <>Cuando hable la otra persona ({theirLang}), tocá <b>Habla la otra persona</b> y otra vez al terminar.</>,
     <>Para responder, <b>Hablo yo</b>. Con <b>Repetir</b> volvés a escuchar una traducción.</>,
     <>Si te recomienda un lugar, aparece abajo, queda guardado y te aviso cuando pases cerca.</>,
@@ -357,7 +364,7 @@ function HowItWorks({ theirLang, onHide }: { theirLang: string; onHide: () => vo
       <button
         type="button"
         onClick={onHide}
-        aria-label="Ocultar cómo se usa"
+        aria-label={t("Ocultar cómo se usa")}
         className="text-muted-foreground hover:bg-muted absolute top-2 right-2 rounded-full p-1.5"
       >
         <XIcon className="size-4" />

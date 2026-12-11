@@ -4,6 +4,7 @@ import { MapPinIcon, SearchIcon, XIcon } from "lucide-react"
 import { useState, useTransition, type FormEvent } from "react"
 import { toast } from "sonner"
 
+import { useT } from "@/components/i18n/lang-provider"
 import { searchLocation } from "@/app/location/search"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
@@ -19,6 +20,7 @@ interface LocationSearchProps {
 
 /** Buscador para saltar con la ubicación simulada a cualquier lugar del mundo. */
 export function LocationSearch({ onSelect, onClose }: LocationSearchProps) {
+  const t = useT()
   const [query, setQuery] = useState("")
   const [results, setResults] = useState<GeocodeResult[] | null>(null)
   const [pending, startTransition] = useTransition()
@@ -28,7 +30,7 @@ export function LocationSearch({ onSelect, onClose }: LocationSearchProps) {
     startTransition(async () => {
       const res = await searchLocation(query)
       if (!res.success) {
-        toast.error(res.error)
+        toast.error(t(res.error))
         return
       }
       setResults(res.data)
@@ -43,14 +45,14 @@ export function LocationSearch({ onSelect, onClose }: LocationSearchProps) {
           autoFocus
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Ir a una ciudad, barrio o dirección"
+          placeholder={t("Ir a una ciudad, barrio o dirección")}
           maxLength={100}
           className="h-9 border-0 bg-transparent text-[15px] shadow-none focus-visible:ring-0"
         />
         {pending ? (
           <Spinner className="text-muted-foreground mx-2.5" />
         ) : (
-          <Button type="button" variant="ghost" size="icon" className="rounded-full" aria-label="Cerrar búsqueda" onClick={onClose}>
+          <Button type="button" variant="ghost" size="icon" className="rounded-full" aria-label={t("Cerrar búsqueda")} onClick={onClose}>
             <XIcon />
           </Button>
         )}
@@ -59,7 +61,7 @@ export function LocationSearch({ onSelect, onClose }: LocationSearchProps) {
       {results && (
         <Card className="gap-0 overflow-hidden rounded-2xl py-0 shadow-md ring-0 [&>[data-slot=item]:not(:last-child)]:border-b-border">
           {results.length === 0 ? (
-            <p className="text-muted-foreground px-4 py-3 text-[15px]">No encontré ese lugar.</p>
+            <p className="text-muted-foreground px-4 py-3 text-[15px]">{t("No encontré ese lugar.")}</p>
           ) : (
             results.map((r) => (
               <Item key={`${r.lat},${r.lng}`} asChild className="rounded-none px-4 py-3 hover:bg-muted/60">

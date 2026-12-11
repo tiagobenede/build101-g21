@@ -28,7 +28,8 @@ export function genUiProvider(): GenUiProvider | null {
   if (process.env.OPENAI_API_KEY) {
     return {
       name: "openai",
-      baseUrl: "https://api.openai.com/v1",
+      // OPENAI_BASE_URL: otro server compatible (ej. el falso de e2e/fake-openai.mjs).
+      baseUrl: process.env.OPENAI_BASE_URL ?? "https://api.openai.com/v1",
       apiKey: process.env.OPENAI_API_KEY,
       model: process.env.GENUI_MODEL ?? "gpt-6-luna",
       reasoningEffort: (process.env.GENUI_MODEL ?? "gpt-6-luna").startsWith("gpt-4") ? null : "none",

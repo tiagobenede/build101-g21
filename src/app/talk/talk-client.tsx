@@ -22,6 +22,7 @@ import { toast } from "sonner"
 import { addItem } from "@/app/itinerary/actions"
 import { GenUiPanel } from "@/components/genui/genui-panel"
 
+import { useT, useUiLang } from "@/components/i18n/lang-provider"
 import { Joystick } from "@/components/location/joystick"
 import { useLocation } from "@/components/location/location-provider"
 import type { MapPlace, MapStop } from "@/components/location/map-view"
@@ -49,6 +50,7 @@ import { addMinutesIso, zonedDateKey, zonedTimeToIso, zonedTimeValue } from "@/l
 import type { LocalTipView } from "@/lib/tips/view"
 import { LANGUAGES, type Lang } from "@/lib/translate/config"
 import type { Utterance } from "@/lib/translate/utterances"
+import { intlLocale, type T } from "@/lib/i18n/shared"
 import { cn } from "@/lib/utils"
 
 // Google Maps usa `window`: solo en el cliente.
@@ -83,6 +85,7 @@ interface TalkClientProps {
 export function TalkClient({ location, nextCommitment, places, mapPlaces, stops }: TalkClientProps) {
   // La ubicación en vivo (joystick o GPS) llega a la llamada: tools y avisos de movimiento.
   const { position, heading, teleport, source } = useLocation()
+  const t = useT()
   const positionRef = useRef(position)
   useEffect(() => {
     positionRef.current = position
@@ -124,11 +127,11 @@ export function TalkClient({ location, nextCommitment, places, mapPlaces, stops 
         sourceRef: null,
         locked: null,
       })
-      if (!res.ok) return void toast.error(res.error)
-      toast.success(`${place.name} quedó en tu plan a las ${slot}.`)
+      if (!res.ok) return void toast.error(t(res.error))
+      toast.success(t("{name} quedó en tu plan a las {time}.", { name: place.name, time: slot }))
       note(`Desde la pantalla, el viajero agregó "${place.name}" a su plan de hoy a las ${slot}.`)
     },
-    [location.timeZone, note]
+    [location.timeZone, note, t]
   )
 
   // Sin la voz: un chip (o "probá sin micrófono") pide la pantalla con los lugares de la pantalla
@@ -318,14 +321,16 @@ export function TalkClient({ location, nextCommitment, places, mapPlaces, stops 
 
   const placeName = useMemo(() => {
     const [closest] = [...mapPlaces].sort((a, b) => distanceMeters(position, a) - distanceMeters(position, b))
-    return closest && distanceMeters(position, closest) <= NEAR_PLACE_MAX_M ? `Cerca de ${closest.name}` : "Sin lugares cargados cerca"
-  }, [mapPlaces, position])
+    return closest && distanceMeters(position, closest) <= NEAR_PLACE_MAX_M
+      ? t("Cerca de {name}", { name: closest.name })
+      : t("Sin lugares cargados cerca")
+  }, [mapPlaces, position, t])
 
   return (
     <main className="relative flex h-dvh flex-col overflow-hidden">
       {/* Solo volver y el mapa, flotando: se tienen que ver sobre el glow. */}
       <header className="animate-in fade-in absolute inset-x-0 top-0 z-30 mx-auto duration-500 flex w-full max-w-md items-center justify-between px-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
-        <Button asChild variant="ghost" size="icon" className={GLASS_BUTTON} aria-label="Volver">
+        <Button asChild variant="ghost" size="icon" className={GLASS_BUTTON} aria-label={t("Volver")}>
           <Link href="/">
             <ChevronLeftIcon className="size-5" />
           </Link>
@@ -334,7 +339,7 @@ export function TalkClient({ location, nextCommitment, places, mapPlaces, stops 
           variant="ghost"
           size="icon"
           className={cn(GLASS_BUTTON, showMap && "bg-foreground text-background hover:bg-foreground/90 hover:text-background")}
-          aria-label={showMap ? "Ocultar mapa" : "Mostrar mapa"}
+          aria-label={showMap ? t("Ocultar mapa") : t("Mostrar mapa")}
           aria-pressed={showMap}
           onClick={() => setShowMap(!showMap)}
         >
@@ -398,17 +403,17 @@ export function TalkClient({ location, nextCommitment, places, mapPlaces, stops 
           {/* Sin micrófono (o para probar rápido): pedidos de ejemplo que arman la pantalla igual. */}
           {!hasPlaces && !active && nearbyIds.length > 0 && (
             <div className="animate-in fade-in relative z-10 mx-auto flex w-full max-w-md flex-col gap-2 px-4 duration-500">
-              <span className="text-muted-foreground px-1 text-[12px] font-medium">O probá sin voz</span>
+              <span className="text-muted-foreground px-1 text-[12px] font-medium">{t("O probá sin voz")}</span>
               <div className="flex flex-wrap gap-2">
                 {TRY_WITHOUT_VOICE.map((request) => (
                   <button
                     key={request}
                     type="button"
-                    onClick={() => showWithoutVoice(request)}
+                    onClick={() => showWithoutVoice(t(request))}
                     className="bg-card hover:bg-muted border-border inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-[13px] font-medium transition-colors"
                   >
                     <SparklesIcon className="text-brand size-3.5" />
-                    {request}
+                    {t(request)}
                   </button>
                 ))}
               </div>
@@ -437,22 +442,22 @@ export function TalkClient({ location, nextCommitment, places, mapPlaces, stops 
                 <RoundToggle
                   on={call.micMuted}
                   onClick={() => call.setMicMuted(!call.micMuted)}
-                  label={call.micMuted ? "Activar micrófono" : "Silenciar micrófono"}
+                  label={call.micMuted ? t("Activar micrófono") : t("Silenciar micrófono")}
                   icon={call.micMuted ? <MicOffIcon /> : <MicIcon />}
                 />
-                <ToolButton label="Sacar foto" icon={<CameraIcon />} busy={photo.busy} onClick={() => setCameraOpen(true)} />
+                <ToolButton label={t("Sacar foto")} icon={<CameraIcon />} busy={photo.busy} onClick={() => setCameraOpen(true)} />
                 <Button
                   onClick={call.end}
-                  aria-label="Terminar"
+                  aria-label={t("Terminar")}
                   className="size-16 rounded-full bg-[#FF3B30] text-white hover:bg-[#FF3B30]/90"
                 >
                   {call.state === "connecting" ? <Spinner className="size-6" /> : <PhoneOffIcon className="size-6" />}
                 </Button>
-                <ToolButton label="Traducir" icon={<LanguagesIcon />} onClick={openTranslator} />
+                <ToolButton label={t("Traducir")} icon={<LanguagesIcon />} onClick={openTranslator} />
                 <RoundToggle
                   on={call.speakerMuted}
                   onClick={() => call.setSpeakerMuted(!call.speakerMuted)}
-                  label={call.speakerMuted ? "Activar sonido" : "Silenciar sonido"}
+                  label={call.speakerMuted ? t("Activar sonido") : t("Silenciar sonido")}
                   icon={call.speakerMuted ? <VolumeXIcon /> : <Volume2Icon />}
                 />
               </div>
@@ -460,10 +465,10 @@ export function TalkClient({ location, nextCommitment, places, mapPlaces, stops 
               <div className="flex items-center gap-3">
                 <Button onClick={() => void call.start()} size="lg" className="h-14 flex-1 rounded-full text-base">
                   <MicIcon className="size-5" />
-                  Hablar con Polo
+                  {t("Hablar con Polo")}
                 </Button>
-                <ToolButton label="Sacar foto" icon={<CameraIcon />} busy={photo.busy} onClick={() => setCameraOpen(true)} />
-                <ToolButton label="Traducir" icon={<LanguagesIcon />} onClick={openTranslator} />
+                <ToolButton label={t("Sacar foto")} icon={<CameraIcon />} busy={photo.busy} onClick={() => setCameraOpen(true)} />
+                <ToolButton label={t("Traducir")} icon={<LanguagesIcon />} onClick={openTranslator} />
               </div>
             )}
           </footer>
@@ -481,7 +486,9 @@ interface LocationCardProps extends Pick<TalkClientProps, "location" | "nextComm
 }
 
 function LocationCard({ location, placeName, nextCommitment, now, map }: LocationCardProps) {
-  const time = (d: Date) => new Intl.DateTimeFormat("es", { hour: "2-digit", minute: "2-digit", timeZone: location.timeZone }).format(d)
+  const t = useT()
+  const lang = useUiLang()
+  const time = (d: Date) => new Intl.DateTimeFormat(intlLocale(lang), { hour: "2-digit", minute: "2-digit", timeZone: location.timeZone }).format(d)
   const details = [location.city, time(now)].filter(Boolean).join(" · ")
 
   return (
@@ -508,9 +515,9 @@ function LocationCard({ location, placeName, nextCommitment, now, map }: Locatio
             </IconTile>
           </ItemMedia>
           <ItemContent>
-            <ItemTitle className="text-[15px]">{nextCommitment.title}</ItemTitle>
+            <ItemTitle className="text-[15px]">{t(nextCommitment.title)}</ItemTitle>
             <ItemDescription className="text-[13px]" suppressHydrationWarning>
-              {time(new Date(nextCommitment.startsAt))} · {untilLabel(now, new Date(nextCommitment.startsAt))}
+              {time(new Date(nextCommitment.startsAt))} · {untilLabel(now, new Date(nextCommitment.startsAt), t)}
             </ItemDescription>
           </ItemContent>
         </Item>
@@ -578,13 +585,13 @@ function nextHalfHour(timeZone: string): string {
   return zonedTimeValue(new Date(rounded).toISOString(), timeZone)
 }
 
-function untilLabel(now: Date, target: Date): string {
+function untilLabel(now: Date, target: Date, t: T): string {
   const minutes = Math.round((target.getTime() - now.getTime()) / 60_000)
-  if (minutes <= 0) return "ahora"
-  if (minutes < 60) return `en ${minutes} min`
+  if (minutes <= 0) return t("ahora")
+  if (minutes < 60) return t("en {m} min", { m: minutes })
   const hours = Math.floor(minutes / 60)
   const rest = minutes % 60
-  return rest ? `en ${hours} h ${rest} min` : `en ${hours} h`
+  return rest ? t("en {h} h {m} min", { h: hours, m: rest }) : t("en {h} h", { h: hours })
 }
 
 /** Hora actual (simulada si hay), actualizada cada 30 s. */

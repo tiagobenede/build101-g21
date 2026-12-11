@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react"
 
+import { useT } from "@/components/i18n/lang-provider"
 import { categoryColor } from "@/components/rumbo/category-icon"
 import type { LatLng } from "@/lib/geo"
 import { dotElement, loadGoogleMaps, MAP_ID } from "@/lib/maps/google-maps"
@@ -121,6 +122,7 @@ export default function MapView(props: MapViewProps) {
   const latest = useRef(props)
   const [ready, setReady] = useState(0)
   const [error, setError] = useState<string | null>(null)
+  const t = useT()
 
   useEffect(() => {
     latest.current = props
@@ -210,7 +212,7 @@ export default function MapView(props: MapViewProps) {
   return (
     <div className="relative size-full">
       <div ref={containerRef} className="size-full" />
-      {error && <p className="text-muted-foreground absolute inset-0 flex items-center justify-center text-sm">{error}</p>}
+      {error && <p className="text-muted-foreground absolute inset-0 flex items-center justify-center text-sm">{t(error)}</p>}
     </div>
   )
 }

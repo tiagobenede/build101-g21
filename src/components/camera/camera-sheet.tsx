@@ -3,6 +3,7 @@
 import { ImageUpIcon, XIcon } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 
+import { useT } from "@/components/i18n/lang-provider"
 import { useHoldNotifications } from "@/components/notifications/hold"
 import { Button } from "@/components/ui/button"
 import { fileToJpeg, toJpeg } from "@/lib/camera/resize"
@@ -19,6 +20,7 @@ interface CameraSheetProps {
  * teléfono, o una foto del carrete. La cámara se prende solo mientras está abierta.
  */
 export function CameraSheet({ open, onOpenChange, onPhoto }: CameraSheetProps) {
+  const t = useT()
   const videoRef = useRef<HTMLVideoElement>(null)
   const fileRef = useRef<HTMLInputElement>(null)
   const streamRef = useRef<MediaStream | null>(null)
@@ -87,11 +89,11 @@ export function CameraSheet({ open, onOpenChange, onPhoto }: CameraSheetProps) {
   if (!open) return null
 
   return (
-    <div role="dialog" aria-modal aria-label="¿Qué estás viendo?" className="animate-in fade-in fixed inset-0 z-50 bg-black duration-200">
+    <div role="dialog" aria-modal aria-label={t("¿Qué estás viendo?")} className="animate-in fade-in fixed inset-0 z-50 bg-black duration-200">
       <video ref={videoRef} autoPlay playsInline muted className="absolute inset-0 size-full object-cover" />
       {camera !== "on" && (
         <p className="absolute inset-0 flex items-center justify-center p-8 text-center text-[15px] text-white/80">
-          {camera === "starting" ? "Prendiendo la cámara…" : "No hay cámara disponible. Subí una foto."}
+          {camera === "starting" ? t("Prendiendo la cámara…") : t("No hay cámara disponible. Subí una foto.")}
         </p>
       )}
 
@@ -100,23 +102,23 @@ export function CameraSheet({ open, onOpenChange, onPhoto }: CameraSheetProps) {
         <Button
           variant="secondary"
           size="icon"
-          aria-label="Cerrar cámara"
+          aria-label={t("Cerrar cámara")}
           className="rounded-full bg-black/40 text-white backdrop-blur hover:bg-black/60"
           onClick={() => onOpenChange(false)}
         >
           <XIcon className="size-5" />
         </Button>
-        <p className="text-[17px] font-semibold text-white">¿Qué estás viendo?</p>
+        <p className="text-[17px] font-semibold text-white">{t("¿Qué estás viendo?")}</p>
         <span className="size-9" />
       </div>
 
       {/* Abajo: la pista, el carrete a la izquierda y el disparador en el medio. */}
       <div className="absolute inset-x-0 bottom-0 flex flex-col items-center gap-5 bg-gradient-to-t from-black/70 to-transparent px-6 pt-16 pb-[max(2rem,env(safe-area-inset-bottom))]">
-        <p className="rounded-full bg-black/40 px-3 py-1.5 text-[14px] text-white backdrop-blur">Sacale una foto y te digo qué es</p>
+        <p className="rounded-full bg-black/40 px-3 py-1.5 text-[14px] text-white backdrop-blur">{t("Sacale una foto y te digo qué es")}</p>
         <div className="grid w-full grid-cols-3 items-center">
           <button
             type="button"
-            aria-label="Subir foto"
+            aria-label={t("Subir foto")}
             onClick={() => fileRef.current?.click()}
             className="flex size-12 items-center justify-center justify-self-start rounded-full bg-white/20 text-white backdrop-blur"
           >
@@ -124,7 +126,7 @@ export function CameraSheet({ open, onOpenChange, onPhoto }: CameraSheetProps) {
           </button>
           <button
             type="button"
-            aria-label="Sacar foto"
+            aria-label={t("Sacar foto")}
             disabled={camera !== "on"}
             onClick={() => void take()}
             className="size-[76px] justify-self-center rounded-full border-4 border-white p-1 disabled:opacity-50"

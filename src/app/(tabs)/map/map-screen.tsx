@@ -6,6 +6,7 @@ import dynamic from "next/dynamic"
 import { useRouter } from "next/navigation"
 import { useEffect, useMemo, useState } from "react"
 
+import { useT } from "@/components/i18n/lang-provider"
 import { Joystick } from "@/components/location/joystick"
 import { LocationSearch } from "@/components/location/location-search"
 import { useLocation, type LocationSource } from "@/components/location/location-provider"
@@ -33,6 +34,7 @@ interface MapScreenProps {
 }
 
 export function MapScreen({ places, stops }: MapScreenProps) {
+  const t = useT()
   const { position, heading, source, setSource, speed, setSpeed, teleport } = useLocation()
   const [follow, setFollow] = useState(true)
   const [searching, setSearching] = useState(false)
@@ -80,18 +82,18 @@ export function MapScreen({ places, stops }: MapScreenProps) {
               <p className="truncate text-[13px]">
                 {nearest ? (
                   <>
-                    <span className="font-medium">Cerca de {nearest.name}</span>
+                    <span className="font-medium">{t("Cerca de {name}", { name: nearest.name })}</span>
                     <span className="text-muted-foreground"> · {nearest.minutes} min</span>
                   </>
                 ) : (
-                  <span className="font-medium">{jumpLabel ?? "Sin lugares cargados cerca"}</span>
+                  <span className="font-medium">{jumpLabel ?? t("Sin lugares cargados cerca")}</span>
                 )}
               </p>
             </div>
             <Button
               variant="secondary"
               size="icon"
-              aria-label="Ir a otro lugar"
+              aria-label={t("Ir a otro lugar")}
               className="bg-card pointer-events-auto shrink-0 rounded-full shadow-md"
               onClick={() => setSearching(true)}
             >
@@ -107,7 +109,7 @@ export function MapScreen({ places, stops }: MapScreenProps) {
             <Button
               variant="secondary"
               size="icon"
-              aria-label="Centrar en mi ubicación"
+              aria-label={t("Centrar en mi ubicación")}
               className="bg-card pointer-events-auto size-11 rounded-full shadow-md"
               onClick={() => setFollow(true)}
             >
@@ -120,7 +122,7 @@ export function MapScreen({ places, stops }: MapScreenProps) {
         </div>
 
         <div className="bg-card/95 pointer-events-auto flex flex-col gap-3 rounded-3xl p-4 shadow-lg backdrop-blur-xl">
-          <ControlRow label="Ubicación">
+          <ControlRow label={t("Ubicación")}>
             <ToggleGroup
               type="single"
               value={source}
@@ -128,14 +130,14 @@ export function MapScreen({ places, stops }: MapScreenProps) {
               variant="outline"
               size="sm"
             >
-              <ToggleGroupItem value="mock">Simulada</ToggleGroupItem>
-              <ToggleGroupItem value="real">GPS real</ToggleGroupItem>
+              <ToggleGroupItem value="mock">{t("Simulada")}</ToggleGroupItem>
+              <ToggleGroupItem value="real">{t("GPS real")}</ToggleGroupItem>
             </ToggleGroup>
           </ControlRow>
           <ClockRow position={position} />
           {source === "mock" && (
             <>
-              <ControlRow label="Velocidad">
+              <ControlRow label={t("Velocidad")}>
                 <ToggleGroup
                   type="single"
                   value={String(speed)}
@@ -151,7 +153,7 @@ export function MapScreen({ places, stops }: MapScreenProps) {
                 </ToggleGroup>
               </ControlRow>
               <p className="text-muted-foreground text-[13px]">
-                Mové el joystick, arrastrá el pin o tocá el mapa. Con la lupa saltás a cualquier lugar del mundo.
+                {t("Mové el joystick, arrastrá el pin o tocá el mapa. Con la lupa saltás a cualquier lugar del mundo.")}
               </p>
             </>
           )}
@@ -164,6 +166,7 @@ export function MapScreen({ places, stops }: MapScreenProps) {
 /** Hora simulada (o la real), en la hora local de donde está el pin. */
 function ClockRow({ position }: { position: LatLng }) {
   const router = useRouter()
+  const t = useT()
   const { offsetMs, setOffsetMs } = useClock()
   const [simulated, setSimulated] = useState(offsetMs !== 0)
   // null hasta montar: la hora depende del reloj del cliente y no tiene que entrar al HTML del server.
@@ -202,7 +205,7 @@ function ClockRow({ position }: { position: LatLng }) {
 
   return (
     <>
-      <ControlRow label="Hora">
+      <ControlRow label={t("Hora")}>
         <ToggleGroup
           type="single"
           value={simulated ? "mock" : "real"}
@@ -214,15 +217,15 @@ function ClockRow({ position }: { position: LatLng }) {
           variant="outline"
           size="sm"
         >
-          <ToggleGroupItem value="mock">Simulada</ToggleGroupItem>
-          <ToggleGroupItem value="real">Real</ToggleGroupItem>
+          <ToggleGroupItem value="mock">{t("Simulada")}</ToggleGroupItem>
+          <ToggleGroupItem value="real">{t("Real")}</ToggleGroupItem>
         </ToggleGroup>
       </ControlRow>
       {simulated && now && (
-        <ControlRow label={`Hora en ${timeZone.split("/").pop()?.replace(/_/g, " ")}`}>
+        <ControlRow label={t("Hora en {city}", { city: timeZone.split("/").pop()?.replace(/_/g, " ") ?? "" })}>
           <Input
             type="time"
-            aria-label="Hora simulada"
+            aria-label={t("Hora simulada")}
             className="h-8 w-32 tabular-nums"
             value={zonedTimeValue(now.toISOString(), timeZone)}
             onChange={(e) => pickTime(e.target.value)}

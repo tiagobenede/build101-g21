@@ -3,6 +3,7 @@
 import { BellIcon, ChevronDownIcon, ChevronUpIcon, SearchXIcon, TriangleAlertIcon } from "lucide-react"
 import { useEffect, useState } from "react"
 
+import { useT } from "@/components/i18n/lang-provider"
 import { ScrollFade } from "@/components/rumbo/scroll-fade"
 import { Spinner } from "@/components/ui/spinner"
 import type { LocalTipView } from "@/lib/tips/view"
@@ -36,6 +37,7 @@ interface TranslatorTipsProps {
  * recomendaciones se guardan solas y avisan al pasar cerca, salvo las que descartás.
  */
 export function TranslatorTips({ tips, scan, timeZone, onChange, onGo }: TranslatorTipsProps) {
+  const t = useT()
   /** Último resultado que ya se ocultó: el mensaje se muestra un rato y se va. */
   const [hiddenId, setHiddenId] = useState(0)
   useEffect(() => {
@@ -58,7 +60,7 @@ export function TranslatorTips({ tips, scan, timeZone, onChange, onGo }: Transla
   if (tips.length === 0 && !scanning && !showResult) return null
 
   return (
-    <section aria-label="Recomendaciones" className="flex max-h-[42%] min-h-0 shrink-0 flex-col gap-2 pt-1">
+    <section aria-label={t("Recomendaciones")} className="flex max-h-[42%] min-h-0 shrink-0 flex-col gap-2 pt-1">
       {tips.length > 0 &&
         (open ? (
           <header className="flex items-center justify-between gap-2 px-1">
@@ -68,7 +70,7 @@ export function TranslatorTips({ tips, scan, timeZone, onChange, onGo }: Transla
               </h2>
               <p className="text-muted-foreground flex items-center gap-1 truncate text-[12px]">
                 <BellIcon className="size-3 shrink-0" />
-                Se guardan solas · te aviso al pasar cerca
+                {t("Se guardan solas · te aviso al pasar cerca")}
               </p>
             </div>
             <button
@@ -77,7 +79,7 @@ export function TranslatorTips({ tips, scan, timeZone, onChange, onGo }: Transla
               className="text-muted-foreground bg-card inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1.5 text-[13px] font-medium"
               aria-expanded
             >
-              Ocultar
+              {t("Ocultar")}
               <ChevronDownIcon className="size-3.5" />
             </button>
           </header>
@@ -98,19 +100,19 @@ export function TranslatorTips({ tips, scan, timeZone, onChange, onGo }: Transla
       {scanning && (
         <StatusRow>
           <Spinner className="size-4" />
-          Revisando si te recomendó algún lugar…
+          {t("Revisando si te recomendó algún lugar…")}
         </StatusRow>
       )}
       {showResult && scan.last === "none" && (
         <StatusRow muted>
           <SearchXIcon className="size-4" />
-          En lo último que dijo no hubo ninguna recomendación concreta.
+          {t("En lo último que dijo no hubo ninguna recomendación concreta.")}
         </StatusRow>
       )}
       {showResult && scan.last === "error" && (
         <StatusRow muted>
           <TriangleAlertIcon className="size-4" />
-          No pude revisar lo que dijo. Si te recomendó algo, pedíselo a Polo.
+          {t("No pude revisar lo que dijo. Si te recomendó algo, pedíselo a Polo.")}
         </StatusRow>
       )}
 

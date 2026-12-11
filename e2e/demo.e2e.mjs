@@ -1,0 +1,118 @@
+// E2E of the demo path, on a phone-sized browser: landing → "Try the demo" → a screen from a chip
+// → "Take me" → follow-up chip → Spanish. Run it against `npm run dev` (with local Supabase and the
+// seed) and, without an OpenAI key, with e2e/fake-openai.mjs and OPENAI_BASE_URL pointing to it.
+//   node e2e/demo.e2e.mjs [baseUrl] [screenshotsDir]
+import { mkdirSync } from "node:fs"
+import { createRequire } from "node:module"
+
+// require (not import): finds a global Playwright install too (NODE_PATH), not only a local one.
+const { chromium } = createRequire(import.meta.url)("playwright")
+
+const BASE = process.argv[2] ?? "http://localhost:3000"
+const OUT = process.argv[3] ?? "e2e/screenshots"
+mkdirSync(OUT, { recursive: true })
+
+let step = 0
+const failures = []
+async function check(name, fn) {
+  step++
+  try {
+    await fn()
+    console.log(`ok ${step} - ${name}`)
+  } catch (err) {
+    failures.push(name)
+    console.log(`not ok ${step} - ${name}\n  ${String(err.message ?? err).split("\n")[0]}`)
+  }
+}
+
+const browser = await chromium.launch({ args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"] })
+const context = await browser.newContext({
+  viewport: { width: 390, height: 844 },
+  deviceScaleFactor: 2,
+  permissions: ["geolocation", "microphone"],
+  geolocation: { latitude: 48.85895, longitude: 2.3376 },
+})
+const page = await context.newPage()
+const errors = []
+page.on("pageerror", (err) => errors.push(err.message))
+const shot = (name) => page.screenshot({ path: `${OUT}/${name}.png` })
+
+await check("landing is in English with a one-tap demo", async () => {
+  await page.goto(`${BASE}/login`)
+  await page.getByRole("button", { name: "Try the demo" }).waitFor({ timeout: 30_000 })
+  await page.getByText("Or pick an account").waitFor()
+  await shot("01-landing")
+})
+
+await check("Try the demo opens the voice screen as Lucas", async () => {
+  await page.getByRole("button", { name: "Try the demo" }).click()
+  await page.waitForURL("**/talk", { timeout: 30_000 })
+  await page.getByRole("button", { name: "Talk to Polo", exact: true }).waitFor({ timeout: 30_000 })
+  await page.getByText("Or try it without voice").waitFor({ timeout: 30_000 })
+  await shot("02-talk")
+})
+
+await check("a chip builds a generated screen (OpenUI) with a place and next steps", async () => {
+  await page.getByRole("button", { name: "What's worth seeing nearby?" }).click()
+  await page.getByRole("button", { name: "Take me", exact: true }).first().waitFor({ timeout: 30_000 })
+  await page.getByRole("button", { name: "Add to plan" }).first().waitFor()
+  await page.getByRole("group", { name: "Keep going with" }).waitFor()
+  await page.waitForTimeout(800)
+  await shot("03-screen")
+})
+
+await check("the OpenUI Lang behind the screen can be shown", async () => {
+  await page.getByRole("button", { name: "View OpenUI Lang" }).click()
+  const code = await page.getByLabel("This screen's OpenUI Lang").innerText()
+  if (!code.includes("root = Screen(")) throw new Error(`unexpected source: ${code.slice(0, 80)}`)
+  await page.getByRole("button", { name: "Hide OpenUI Lang" }).click()
+})
+
+await check("Take me turns the screen into a walking map", async () => {
+  await page.getByRole("button", { name: "Take me", exact: true }).first().click()
+  await page.getByText("on foot").first().waitFor({ timeout: 30_000 })
+  await page.waitForTimeout(800)
+  await shot("04-route")
+})
+
+await check("a follow-up chip asks for the next screen without typing", async () => {
+  await page.goto(`${BASE}/talk`)
+  await page.getByRole("button", { name: "What's worth seeing nearby?" }).click()
+  await page.getByRole("button", { name: "Compare them" }).click({ timeout: 30_000 })
+  await page.getByRole("columnheader", { name: "Walk" }).waitFor({ timeout: 30_000 })
+  await page.waitForTimeout(800)
+  await shot("05-compare")
+})
+
+await check("plan my afternoon gives a timeline that keeps the fixed plan", async () => {
+  await page.goto(`${BASE}/talk`)
+  await page.getByRole("button", { name: "Plan my afternoon" }).click()
+  await page.getByText("From your itinerary").waitFor({ timeout: 30_000 })
+  await page.waitForTimeout(800)
+  await shot("06-timeline")
+})
+
+await check("home shows today's plan and nearby places in English", async () => {
+  await page.goto(`${BASE}/`)
+  await page.getByRole("heading", { name: "Today" }).waitFor({ timeout: 30_000 })
+  await page.getByText("Meeting friends at the Jardin du Luxembourg").waitFor()
+  await page.getByText(/places nearby/).waitFor()
+  await shot("07-home")
+})
+
+await check("switching to Spanish turns the app (and Polo) to Spanish", async () => {
+  await context.addCookies([{ name: "polo-lang", value: "es", url: BASE }])
+  await page.goto(`${BASE}/talk`)
+  await page.getByRole("button", { name: "Hablar con Polo", exact: true }).waitFor({ timeout: 30_000 })
+  await page.getByText("O probá sin voz").waitFor()
+  await shot("08-talk-es")
+  await context.addCookies([{ name: "polo-lang", value: "en", url: BASE }])
+})
+
+await check("no uncaught errors in the page", async () => {
+  if (errors.length) throw new Error(errors.join(" | "))
+})
+
+await browser.close()
+console.log(failures.length ? `\n${failures.length} failed` : "\nall passed")
+process.exit(failures.length ? 1 : 0)

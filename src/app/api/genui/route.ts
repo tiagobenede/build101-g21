@@ -4,7 +4,9 @@ import type { Place } from "@/lib/agent/types"
 import { getTravelerContext, NEARBY_RADIUS_METERS } from "@/lib/data/session"
 import { boundingBox, walkMinutes } from "@/lib/geo"
 import { buildGenUiUserMessage, namedPlaceIds, screenPlaces } from "@/lib/genui/context"
-import { buildGenUiLibrary, GENUI_COMPONENTS, GENUI_EXAMPLES } from "@/lib/genui/library"
+import { buildGenUiLibrary, GENUI_COMPONENTS, GENUI_EXAMPLES, GENUI_EXAMPLES_EN } from "@/lib/genui/library"
+import { getUiLang } from "@/lib/i18n/server"
+import type { UiLang } from "@/lib/i18n/shared"
 import { genUiProvider, streamCompletion } from "@/lib/genui/provider"
 import { GENUI_DATA_PREFIX, type GenUiData, type GenUiPlace } from "@/lib/genui/types"
 import { latLngSchema } from "@/lib/location/schema"
@@ -53,31 +55,36 @@ const bodySchema = z.object({
     .default(null),
 })
 
-// El prompt de la biblioteca es siempre el mismo: se arma una vez (y el proveedor lo cachea).
-const SYSTEM_PROMPT = buildGenUiLibrary(
+// El prompt de la biblioteca es siempre el mismo (uno por idioma): se arma una vez (y el proveedor lo cachea).
+const GENUI_LIBRARY = buildGenUiLibrary(
   Object.fromEntries(GENUI_COMPONENTS.map((name) => [name, null])) as Record<(typeof GENUI_COMPONENTS)[number], null>
-).prompt({
-  preamble:
-    "Sos el diseñador de pantallas de Polo, un guía de viaje por voz. La voz ya respondió; vos armás la pantalla que la acompaña. Escribí SOLO OpenUI Lang, sin explicaciones ni bloques de código.",
-  additionalRules: [
-    "Pantallas cortas: 2 a 4 bloques, más un Refine al final. Empezá con Say (salvo con seen), con una frase propia para este pedido: nunca copies la de un ejemplo.",
-    "Terminá con Refine: 2 o 3 pedidos que el viajero haría después de ver ESTA pantalla (comparar, ir, sumar al plan, algo distinto). Escribilos como los diría él, sin repetir el pedido actual. Sin Refine si es 'Llevame a…' (ya está caminando).",
-    "Usá solo ids que aparecen en places. Si el pedido nombra un lugar, buscalo por nombre en places.",
-    "places son los lugares que el agente de voz está nombrando, en su orden: mostrá esos y ninguno más. El primero es el principal (PlaceHero, o destino de RouteMap si pide cómo llegar); los demás van en PlaceList, o en Compare si pide comparar.",
-    "Si el pedido es 'Llevame a…' o cómo llegar: Say corto sin minutos ni metros (el mapa muestra los de la ruta real) y RouteMap del primero, nada más.",
-    "Say y PlaceHero hablan del MISMO lugar. El reason de PlaceHero explica por qué ESE lugar, sin nombrar otros.",
-    "Cada sentencia en UNA sola línea: nunca partas un array en varias líneas.",
-    "Timeline: todas las paradas son después de local_time, en orden, y respetan las actividades de itinerary_today (usá su título exacto, con placeId null).",
-    "Weather solo si el clima importa para el pedido.",
-    "Si hay phrase: Say corto y Phrase(), sin lugares salvo que el pedido los nombre.",
-    "Si hay story: Say corto y Story(); si también hay un lugar en places, PlaceHero después.",
-    "Si hay seen: Seen() primero; si hay story, Story() después. Sin PlaceHero del mismo lugar (Seen ya lo muestra).",
-    "Si places_are_candidates es true, el viajero tocó o escribió el pedido sin la voz: places son opciones cerca, no la elección del agente. Elegí de 1 a 3 que respondan el pedido y mostrá solo esas (o un Timeline si pide un plan).",
-    "Si un lugar está cerrado (open_now false) o cierra pronto (closes_in_min chico), no lo pongas como principal sin decirlo en Say.",
-    "Textos en español rioplatense.",
-  ],
-  examples: GENUI_EXAMPLES,
-})
+)
+const buildPrompt = (lang: UiLang) =>
+  GENUI_LIBRARY.prompt({
+    preamble:
+      "Sos el diseñador de pantallas de Polo, un guía de viaje por voz. La voz ya respondió; vos armás la pantalla que la acompaña. Escribí SOLO OpenUI Lang, sin explicaciones ni bloques de código.",
+    additionalRules: [
+      "Pantallas cortas: 2 a 4 bloques, más un Refine al final. Empezá con Say (salvo con seen), con una frase propia para este pedido: nunca copies la de un ejemplo.",
+      "Terminá con Refine: 2 o 3 pedidos que el viajero haría después de ver ESTA pantalla (comparar, ir, sumar al plan, algo distinto). Escribilos como los diría él, sin repetir el pedido actual. Sin Refine si es 'Llevame a…' (ya está caminando).",
+      "Usá solo ids que aparecen en places. Si el pedido nombra un lugar, buscalo por nombre en places.",
+      "places son los lugares que el agente de voz está nombrando, en su orden: mostrá esos y ninguno más. El primero es el principal (PlaceHero, o destino de RouteMap si pide cómo llegar); los demás van en PlaceList, o en Compare si pide comparar.",
+      "Si el pedido es 'Llevame a…' o cómo llegar: Say corto sin minutos ni metros (el mapa muestra los de la ruta real) y RouteMap del primero, nada más.",
+      "Say y PlaceHero hablan del MISMO lugar. El reason de PlaceHero explica por qué ESE lugar, sin nombrar otros.",
+      "Cada sentencia en UNA sola línea: nunca partas un array en varias líneas.",
+      "Timeline: todas las paradas son después de local_time, en orden, y respetan las actividades de itinerary_today (usá su título exacto, con placeId null).",
+      "Weather solo si el clima importa para el pedido.",
+      "Si hay phrase: Say corto y Phrase(), sin lugares salvo que el pedido los nombre.",
+      "Si hay story: Say corto y Story(); si también hay un lugar en places, PlaceHero después.",
+      "Si hay seen: Seen() primero; si hay story, Story() después. Sin PlaceHero del mismo lugar (Seen ya lo muestra).",
+      "Si places_are_candidates es true, el viajero tocó o escribió el pedido sin la voz: places son opciones cerca, no la elección del agente. Elegí de 1 a 3 que respondan el pedido y mostrá solo esas (o un Timeline si pide un plan).",
+      "Si un lugar está cerrado (open_now false) o cierra pronto (closes_in_min chico), no lo pongas como principal sin decirlo en Say.",
+      lang === "en"
+        ? "Todos los textos (Say, reason de PlaceHero, opciones de Refine) en INGLÉS, aunque el pedido venga en castellano. Los títulos del itinerario van tal cual."
+        : "Textos en español rioplatense.",
+    ],
+    examples: lang === "en" ? GENUI_EXAMPLES_EN : GENUI_EXAMPLES,
+  })
+const SYSTEM_PROMPTS: Record<UiLang, string> = { es: buildPrompt("es"), en: buildPrompt("en") }
 
 type PlaceWithData = Place & { data: Record<string, unknown> | null }
 
@@ -131,9 +138,10 @@ export async function POST(req: Request) {
   const t0 = performance.now()
   const location = parsed.data.location
   // El clima no depende del contexto: se pide en paralelo (y queda cacheado).
-  const [ctx, weather] = await Promise.all([
+  const [ctx, weather, lang] = await Promise.all([
     getTravelerContext({ location }),
     location ? getWeatherSummary(location) : Promise.resolve(null),
+    getUiLang(),
   ])
   const ctxMs = Math.round(performance.now() - t0)
   if (!allowRequest(`genui:${ctx.userId}`, MAX_SCREENS_PER_MINUTE)) return Response.json({ error: "Demasiados pedidos seguidos." }, { status: 429 })
@@ -206,7 +214,7 @@ export async function POST(req: Request) {
     async start(controller) {
       controller.enqueue(encoder.encode(`${GENUI_DATA_PREFIX}${JSON.stringify(data)}\n`))
       try {
-        for await (const delta of streamCompletion(provider, SYSTEM_PROMPT, user, signal)) {
+        for await (const delta of streamCompletion(provider, SYSTEM_PROMPTS[lang], user, signal)) {
           controller.enqueue(encoder.encode(delta))
         }
       } catch (err) {

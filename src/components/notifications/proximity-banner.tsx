@@ -2,6 +2,7 @@
 
 import { XIcon } from "lucide-react"
 
+import { useT } from "@/components/i18n/lang-provider"
 import { CategoryIcon } from "@/components/rumbo/category-icon"
 import type { ShownNotification } from "@/lib/push/queue"
 
@@ -13,6 +14,7 @@ interface ProximityBannerProps {
 
 /** Aviso por cercanía arriba de la pantalla, con el formato de una notificación de iOS. */
 export function ProximityBanner({ notification, onOpen, onDismiss }: ProximityBannerProps) {
+  const t = useT()
   return (
     <div className="pointer-events-none fixed inset-x-0 top-3 z-50 mx-auto w-full max-w-md px-4">
       <article
@@ -23,17 +25,17 @@ export function ProximityBanner({ notification, onOpen, onDismiss }: ProximityBa
           <CategoryIcon category={notification.category ?? "Lugar"} className="size-10 shrink-0 rounded-[11px]" />
           <div className="min-w-0 flex-1">
             <div className="flex items-baseline justify-between gap-2">
-              <h3 className="truncate text-[15px] font-semibold">{notification.placeName ?? "Cerca tuyo"}</h3>
-              <span className="text-muted-foreground shrink-0 text-[13px]">ahora</span>
+              <h3 className="truncate text-[15px] font-semibold">{notification.placeName ?? t("Cerca tuyo")}</h3>
+              <span className="text-muted-foreground shrink-0 text-[13px]">{t("ahora")}</span>
             </div>
-            <p className="text-[15px] leading-snug">{notification.reason}</p>
-            <p className="text-muted-foreground mt-0.5 text-[13px]">Tocá para preguntarle a Polo</p>
+            <p className="text-[15px] leading-snug">{t(notification.reason)}</p>
+            <p className="text-muted-foreground mt-0.5 text-[13px]">{t("Tocá para preguntarle a Polo")}</p>
           </div>
         </button>
         <button
           type="button"
           onClick={onDismiss}
-          aria-label="Cerrar aviso"
+          aria-label={t("Cerrar aviso")}
           className="text-muted-foreground hover:bg-muted -mt-1 -mr-1 rounded-full p-1.5"
         >
           <XIcon className="size-4" />

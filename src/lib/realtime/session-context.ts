@@ -2,6 +2,7 @@ import "server-only"
 
 import { getTravelerContext, nextCommitment, type TravelerContext } from "@/lib/data/session"
 import type { LatLng } from "@/lib/geo"
+import { getUiLang } from "@/lib/i18n/server"
 import { whereLine, type Where } from "@/lib/location/corner"
 import { getStreetAddress } from "@/lib/location/reverse"
 import { getWhere } from "@/lib/location/where"
@@ -58,12 +59,13 @@ export async function buildSessionInstructions(location: LatLng | null): Promise
   const ctx = await getTravelerContext({ location })
   // La hora del viajero (simulada si eligió una). La charla del traductor se guarda con la real.
   const now = await serverNow()
-  const [weather, localTips, address, where, translation] = await Promise.all([
+  const [weather, localTips, address, where, translation, lang] = await Promise.all([
     getWeatherSummary(ctx.location),
     recentLocalTips(ctx.trip?.id ?? null),
     getStreetAddress(ctx.location),
     whereWithin(ctx.location, WHERE_BUDGET_MS),
     createClient().then((supabase) => recentTranslation(supabase)),
+    getUiLang(),
   ])
   const instructions = buildInstructions({
     ctx,
@@ -76,6 +78,7 @@ export async function buildSessionInstructions(location: LatLng | null): Promise
     recentTranslation: translation ? recentTranslationLine(translation, new Date()) : null,
     now,
     timeZone: ctx.timeZone,
+    lang,
   })
   return { ctx, instructions }
 }

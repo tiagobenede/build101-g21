@@ -1,3 +1,4 @@
+import type { UiLang } from "@/lib/i18n/shared"
 import { distanceMeters, walkMinutes, type LatLng } from "@/lib/geo"
 import { PROXIMITY } from "@/lib/tuning"
 
@@ -70,9 +71,20 @@ export function pickRuleCandidate(candidates: readonly Candidate[], s: Situation
 const timeOf = (iso: string, timeZone: string) =>
   new Intl.DateTimeFormat("es", { hour: "2-digit", minute: "2-digit", timeZone }).format(new Date(iso))
 
-/** Texto del aviso, con plantilla (lo muestra B-6 y lo dice el agente en A-6). */
-export function reasonText(c: Candidate, position: LatLng, timeZone: string): string {
+/** Texto del aviso, con plantilla (lo muestra B-6 y lo dice el agente en A-6), en el idioma del viajero. */
+export function reasonText(c: Candidate, position: LatLng, timeZone: string, lang: UiLang = "es"): string {
   const min = walkMinutes(position, c)
+  if (lang === "en") {
+    const near = `You're ${min} min from ${c.name}`
+    switch (c.kind) {
+      case "local_tip":
+        return `${near}, recommended by ${c.recommender ?? "a local"}.`
+      case "itinerary":
+        return c.startsAt ? `${near}, it's in your plan at ${timeOf(c.startsAt, timeZone)}.` : `${near}, it's in your plan.`
+      case "interest":
+        return c.matchedTags?.length ? `${near}, it matches what you like (${c.matchedTags.join(", ")}).` : `${near}.`
+    }
+  }
   const near = `Estás a ${min} min de ${c.name}`
   switch (c.kind) {
     case "local_tip":

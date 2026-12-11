@@ -175,3 +175,36 @@ story = Story()`,
 seen = Seen()
 story = Story()`,
 ]
+
+/** Los mismos ejemplos con textos en inglés: el prompt en inglés usa estos (si no, copia el castellano). */
+export const GENUI_EXAMPLES_EN = [
+  `root = Screen([say, hero, alts, next])
+say = Say("With an hour you have just enough for the Picasso.")
+hero = PlaceHero("picasso", "Art, and plenty of time for it")
+alts = PlaceList(["carnavalet", "vosges"])
+next = Refine(["Compare them", "Something outdoors", "Plan my afternoon"])`,
+  `root = Screen([say, map])
+say = Say("Off to the Picasso, here's the way.")
+map = RouteMap("picasso")`,
+  `root = Screen([say, wx, plan, next])
+say = Say("Your afternoon, ending in time for class.")
+wx = Weather()
+plan = Timeline([s1, s2, s3])
+s1 = Stop("16:15", "picasso", null)
+s2 = Stop("17:25", "vosges", null)
+s3 = Stop("18:00", null, "Clase de cocina")
+next = Refine(["Something calmer", "Add a coffee"])`,
+  `root = Screen([say, cmp, next])
+say = Say("The Carnavalet is closer; the Picasso is rated higher.")
+cmp = Compare(["carnavalet", "picasso"])
+next = Refine(["Take me to the closest", "Which closes first?"])`,
+  `root = Screen([say, phrase])
+say = Say("Here's how to ask for a table:")
+phrase = Phrase()`,
+  `root = Screen([say, story])
+say = Say("The Picasso lives in a mansion from 1659.")
+story = Story()`,
+  `root = Screen([seen, story])
+seen = Seen()
+story = Story()`,
+]

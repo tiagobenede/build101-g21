@@ -23,6 +23,7 @@ import dynamic from "next/dynamic"
 import { createContext, useContext, useState, type ReactNode } from "react"
 import { createPortal } from "react-dom"
 
+import { useT } from "@/components/i18n/lang-provider"
 import { CategoryIcon, categoryColor } from "@/components/rumbo/category-icon"
 import { PlaceThumb } from "@/components/rumbo/place-thumb"
 import { Button } from "@/components/ui/button"
@@ -93,27 +94,33 @@ const CLOSING_SOON_MINUTES = 60
 
 /** "Abierto hasta 18:00", "Cierra en 40 min" o "Cerrado"; nada si no se sabe. */
 function OpenStatus({ place }: { place: GenUiPlace }) {
-  if (place.openNow === false) return <span className="font-medium text-[#D70015]">Cerrado</span>
+  const t = useT()
+  if (place.openNow === false) return <span className="font-medium text-[#D70015]">{t("Cerrado")}</span>
   if (place.closesInMinutes !== null && place.closesInMinutes <= CLOSING_SOON_MINUTES)
-    return <span className="font-medium text-[#C93400]">Cierra en {place.closesInMinutes} min</span>
+    return <span className="font-medium text-[#C93400]">{t("Cierra en {m} min", { m: place.closesInMinutes })}</span>
   if (place.openNow)
-    return <span className="font-medium text-[#248A3D]">{place.closesAt ? `Abierto hasta ${place.closesAt}` : "Abierto"}</span>
+    return (
+      <span className="font-medium text-[#248A3D]">
+        {place.closesAt ? t("Abierto hasta {time}", { time: place.closesAt }) : t("Abierto")}
+      </span>
+    )
   return null
 }
 
 /** `walk` en false: ya estás ahí (lo que reconoció la cámara), los minutos a pie confunden. */
 function PlaceMeta({ place, walk = true }: { place: GenUiPlace; walk?: boolean }) {
+  const t = useT()
   return (
     <span className="text-muted-foreground inline-flex flex-wrap items-center gap-x-2 text-[13px] tabular-nums">
       <OpenStatus place={place} />
-      <span>{place.category}</span>
+      <span>{t(place.category)}</span>
       {walk && (
         <span className="inline-flex items-center gap-1">
           <FootprintsIcon className="size-3" />
           {place.walkMinutes} min
         </span>
       )}
-      {place.category !== "Hotel" && <span>~{place.visitMinutes} min de visita</span>}
+      {place.category !== "Hotel" && <span>{t("~{m} min de visita", { m: place.visitMinutes })}</span>}
       {place.rating && (
         <span className="inline-flex items-center gap-0.5">
           <StarIcon className="size-3 fill-[#FF9500] text-[#FF9500]" />
@@ -127,6 +134,7 @@ function PlaceMeta({ place, walk = true }: { place: GenUiPlace; walk?: boolean }
 const PlaceHero: ComponentRenderer<Props<"PlaceHero">> = ({ props }) => {
   const place = usePlace(props.placeId)
   const { ask, addToPlan } = useEnv()
+  const t = useT()
   const [photoOk, setPhotoOk] = useState(true)
   if (!place) return null
   const color = categoryColor(place.category)
@@ -148,7 +156,7 @@ const PlaceHero: ComponentRenderer<Props<"PlaceHero">> = ({ props }) => {
         )}
         <div className="absolute inset-0 bg-gradient-to-b from-black/25 via-transparent to-transparent" />
         <span className="absolute top-3 right-3 rounded-full bg-black/30 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-md">
-          Para vos
+          {t("Para vos")}
         </span>
       </div>
       <div className="flex flex-col gap-1.5 p-3.5">
@@ -163,11 +171,11 @@ const PlaceHero: ComponentRenderer<Props<"PlaceHero">> = ({ props }) => {
         <div className="mt-1.5 grid grid-cols-2 gap-2">
           <Button size="sm" className="h-9 rounded-full" onClick={() => ask(`Llevame a ${place.name}`, [place.id])}>
             <NavigationIcon className="size-3.5" />
-            Llevame
+            {t("Llevame")}
           </Button>
           <Button size="sm" variant="secondary" className="h-9 rounded-full" onClick={() => addToPlan(place)}>
             <CalendarPlusIcon className="size-3.5" />
-            Al plan
+            {t("Al plan")}
           </Button>
         </div>
       </div>
@@ -208,6 +216,7 @@ const RouteMap: ComponentRenderer<Props<"RouteMap">> = ({ props }) => {
 
 function RouteMapCard({ place }: { place: GenUiPlace }) {
   const { data } = useEnv()
+  const t = useT()
   // Tu posición en vivo (GPS o joystick): el mapa te sigue mientras caminás.
   const { position } = useLocation()
   // La ruta se vuelve a pedir recién al alejarte del origen de la vigente (no a cada paso).
@@ -221,20 +230,20 @@ function RouteMapCard({ place }: { place: GenUiPlace }) {
     ? Math.max(1, Math.round((route.minutes * meters) / Math.max(route.meters, 1)))
     : walkMinutes(position, place)
   const path = route?.path ?? null
-  const subtitle = failed ? "Caminando, en línea recta en el mapa" : "Caminando"
+  const subtitle = failed ? t("Caminando, en línea recta en el mapa") : t("Caminando")
   return (
     <article className="bg-card overflow-hidden rounded-[22px]">
       <div className="relative h-44">
         <RouteMapView from={position} to={place} category={place.category} path={path} />
         <button
           type="button"
-          aria-label="Agrandar el mapa"
+          aria-label={t("Agrandar el mapa")}
           onClick={() => setExpanded(true)}
           className="absolute inset-0 z-[1] cursor-zoom-in"
         />
         <div className="bg-card/95 pointer-events-none absolute top-2.5 right-2.5 z-[2] rounded-xl px-3 py-1.5 shadow-md backdrop-blur-md">
           <span className="block text-[17px] leading-tight font-semibold tabular-nums">{minutes} min</span>
-          <span className="text-muted-foreground text-[11px]">{formatDistance(meters)} a pie</span>
+          <span className="text-muted-foreground text-[11px]">{t("{d} a pie", { d: formatDistance(meters) })}</span>
         </div>
       </div>
       <div className="flex items-center gap-3 p-3">
@@ -249,7 +258,7 @@ function RouteMapCard({ place }: { place: GenUiPlace }) {
           <div
             role="dialog"
             aria-modal="true"
-            aria-label={`Mapa hasta ${place.name}`}
+            aria-label={t("Mapa hasta {name}", { name: place.name })}
             className="bg-background animate-in fade-in zoom-in-[0.98] fixed inset-0 z-[3000] duration-200"
             onKeyDown={(e) => e.key === "Escape" && setExpanded(false)}
           >
@@ -257,7 +266,7 @@ function RouteMapCard({ place }: { place: GenUiPlace }) {
             <Button
               size="icon"
               variant="secondary"
-              aria-label="Cerrar el mapa"
+              aria-label={t("Cerrar el mapa")}
               autoFocus
               onClick={() => setExpanded(false)}
               className="bg-card/95 absolute top-[max(1rem,env(safe-area-inset-top))] left-4 size-11 rounded-full shadow-md backdrop-blur-md"
@@ -272,7 +281,7 @@ function RouteMapCard({ place }: { place: GenUiPlace }) {
               </span>
               <span className="text-right">
                 <span className="block text-[22px] leading-tight font-semibold tabular-nums">{minutes} min</span>
-                <span className="text-muted-foreground text-[12px]">{formatDistance(meters)} a pie</span>
+                <span className="text-muted-foreground text-[12px]">{t("{d} a pie", { d: formatDistance(meters) })}</span>
               </span>
             </div>
           </div>,
@@ -284,6 +293,7 @@ function RouteMapCard({ place }: { place: GenUiPlace }) {
 
 const Compare: ComponentRenderer<Props<"Compare">> = ({ props }) => {
   const { data, ask } = useEnv()
+  const t = useT()
   // El modelo a veces repite un id: cada lugar una vez.
   const places = [...new Set(props.placeIds)].map((id) => data.places[id]).filter((p): p is GenUiPlace => Boolean(p))
   if (places.length < 2) return null
@@ -294,18 +304,20 @@ const Compare: ComponentRenderer<Props<"Compare">> = ({ props }) => {
       <table className="w-full text-[13px] tabular-nums">
         <thead>
           <tr className="text-muted-foreground text-left text-[11px]">
-            <th className="px-3.5 py-2 font-semibold">Lugar</th>
-            <th className="px-2 py-2 font-semibold">A pie</th>
+            <th className="px-3.5 py-2 font-semibold">{t("Lugar")}</th>
+            <th className="px-2 py-2 font-semibold">{t("A pie")}</th>
             <th className="px-2 py-2 font-semibold">Rating</th>
-            <th className="px-3.5 py-2" aria-label="Ir" />
+            <th className="px-3.5 py-2" aria-label={t("Ir")} />
           </tr>
         </thead>
         <tbody>
           {places.map((p) => (
             <tr key={p.id} className="border-border border-t">
               <td className="px-3.5 py-2.5 font-medium">{p.name}</td>
-              <td className={cn("px-2 py-2.5", p.walkMinutes === closest && "font-semibold text-[#248A3D]")}>{p.walkMinutes} min</td>
-              <td className={cn("px-2 py-2.5", p.rating === best && "font-semibold text-[#248A3D]")}>
+              <td className={cn("px-2 py-2.5 whitespace-nowrap", p.walkMinutes === closest && "font-semibold text-[#248A3D]")}>
+                {p.walkMinutes} min
+              </td>
+              <td className={cn("px-2 py-2.5 whitespace-nowrap", p.rating === best && "font-semibold text-[#248A3D]")}>
                 {p.rating ? `★ ${p.rating}` : "—"}
               </td>
               <td className="px-3.5 py-1.5 text-right">
@@ -313,11 +325,11 @@ const Compare: ComponentRenderer<Props<"Compare">> = ({ props }) => {
                   size="sm"
                   variant="secondary"
                   className="h-8 rounded-full px-3"
-                  aria-label={`Llevame a ${p.name}`}
+                  aria-label={t("Llevame a {name}", { name: p.name })}
                   onClick={() => ask(`Llevame a ${p.name}`, [p.id])}
                 >
                   <NavigationIcon className="size-3.5" />
-                  Ir
+                  {t("Ir")}
                 </Button>
               </td>
             </tr>
@@ -331,10 +343,13 @@ const Compare: ComponentRenderer<Props<"Compare">> = ({ props }) => {
 const Stop: ComponentRenderer<Props<"Stop">> = ({ props }) => {
   const place = usePlace(props.placeId)
   const { data, ask, addToPlan } = useEnv()
+  const t = useT()
   const [added, setAdded] = useState(false)
-  const title = place?.name ?? props.title
+  // Un título del plan de demo se muestra traducido (el modelo lo copia tal cual, como pide el prompt).
+  const title = place?.name ?? (props.title ? t(props.title) : null)
   if (!title) return null
-  const fixed = !place && data.itineraryTitles.some((t) => t.toLowerCase() === title.toLowerCase())
+  const fixed =
+    !place && props.title !== undefined && data.itineraryTitles.some((it) => it.toLowerCase() === props.title?.toLowerCase())
   return (
     <div className="grid grid-cols-[44px_14px_1fr_auto] items-start gap-2">
       <span className="text-[13px] leading-5 font-semibold tabular-nums">{props.time}</span>
@@ -349,7 +364,7 @@ const Stop: ComponentRenderer<Props<"Stop">> = ({ props }) => {
         <span className="text-muted-foreground inline-flex items-center gap-1 text-[12px]">
           {fixed ? (
             <>
-              <LockIcon className="size-3" /> De tu itinerario
+              <LockIcon className="size-3" /> {t("De tu itinerario")}
             </>
           ) : place ? (
             <button
@@ -357,7 +372,7 @@ const Stop: ComponentRenderer<Props<"Stop">> = ({ props }) => {
               onClick={() => ask(`Llevame a ${place.name}`, [place.id])}
               className="hover:text-foreground cursor-pointer underline-offset-2 hover:underline"
             >
-              {place.category} · {place.walkMinutes} min a pie
+              {t(place.category)} · {t("{m} min a pie", { m: place.walkMinutes })}
             </button>
           ) : null}
         </span>
@@ -367,7 +382,11 @@ const Stop: ComponentRenderer<Props<"Stop">> = ({ props }) => {
           size="icon"
           variant="secondary"
           disabled={added}
-          aria-label={added ? `${place.name} ya está en tu plan` : `Sumar ${place.name} al plan a las ${props.time}`}
+          aria-label={
+            added
+              ? t("{name} ya está en tu plan", { name: place.name })
+              : t("Sumar {name} al plan a las {time}", { name: place.name, time: props.time })
+          }
           className="size-8 rounded-full"
           onClick={() => {
             addToPlan(place, props.time)
@@ -432,6 +451,7 @@ async function phraseAudioUrl(text: string, lang: string): Promise<string> {
 
 const Phrase: ComponentRenderer<Props<"Phrase">> = () => {
   const { data } = useEnv()
+  const t = useT()
   const [state, setState] = useState<"idle" | "loading" | "playing">("idle")
   const phrase = data.phrase
   if (!phrase) return null
@@ -465,7 +485,7 @@ const Phrase: ComponentRenderer<Props<"Phrase">> = () => {
         aria-busy={state === "loading"}
       >
         {state === "loading" ? <LoaderCircleIcon className="size-4 animate-spin" /> : <Volume2Icon className={cn("size-4", state === "playing" && "animate-pulse")} />}
-        Decilo por mí
+        {t("Decilo por mí")}
       </Button>
     </article>
   )
@@ -504,6 +524,7 @@ const SEEN_KIND: Record<NonNullable<GenUiData["seen"]>["kind"], string> = { luga
 
 const Seen: ComponentRenderer<Props<"Seen">> = () => {
   const { data, ask, addToPlan } = useEnv()
+  const t = useT()
   const seen = data.seen
   const place = seen?.placeId ? (data.places[seen.placeId] ?? null) : null
   if (!seen) return null
@@ -517,16 +538,16 @@ const Seen: ComponentRenderer<Props<"Seen">> = () => {
           <img src={photo} alt="" className="absolute inset-0 size-full object-cover" />
           <span className="absolute top-3 left-3 inline-flex items-center gap-1 rounded-full bg-black/40 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-md">
             <CameraIcon className="size-3" />
-            Tu foto
+            {t("Tu foto")}
           </span>
         </div>
       )}
       <div className="flex flex-col gap-1.5 p-3.5">
-        <span className="text-muted-foreground text-[13px]">{SEEN_KIND[seen.kind]}</span>
+        <span className="text-muted-foreground text-[13px]">{t(SEEN_KIND[seen.kind])}</span>
         <div className="flex items-start gap-3">
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             <h3 className="text-[20px] leading-tight font-semibold">{seen.name}</h3>
-            {seen.where && <span className="text-muted-foreground text-[13px]">En {seen.where}</span>}
+            {seen.where && <span className="text-muted-foreground text-[13px]">{t("En {where}", { where: seen.where })}</span>}
             {place && <PlaceMeta place={place} walk={seen.kind !== "lugar"} />}
           </div>
           {place && <CategoryIcon category={place.category} className="size-10 shrink-0" />}
@@ -538,12 +559,12 @@ const Seen: ComponentRenderer<Props<"Seen">> = () => {
             {seen.kind !== "lugar" && (
               <Button size="sm" className="h-9 rounded-full" onClick={() => ask(`Llevame a ${place.name}`, [place.id])}>
                 <NavigationIcon className="size-3.5" />
-                Llevame
+                {t("Llevame")}
               </Button>
             )}
             <Button size="sm" variant="secondary" className="h-9 rounded-full" onClick={() => addToPlan(place)}>
               <CalendarPlusIcon className="size-3.5" />
-              Al plan
+              {t("Al plan")}
             </Button>
           </div>
         )}
@@ -555,10 +576,11 @@ const Seen: ComponentRenderer<Props<"Seen">> = () => {
 /** Chips con los próximos pedidos que propone el modelo: tocar uno arma la pantalla siguiente. */
 const Refine: ComponentRenderer<Props<"Refine">> = ({ props }) => {
   const { followUp } = useEnv()
+  const t = useT()
   const options = [...new Set(props.options.map((o) => o.trim()).filter(Boolean))].slice(0, 3)
   if (options.length === 0) return null
   return (
-    <div className="flex flex-wrap gap-2 pt-0.5" role="group" aria-label="Seguir con">
+    <div className="flex flex-wrap gap-2 pt-0.5" role="group" aria-label={t("Seguir con")}>
       {options.map((option) => (
         <button
           key={option}

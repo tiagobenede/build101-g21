@@ -4,6 +4,7 @@ import { BellIcon, CalendarCheckIcon, CalendarPlusIcon, NavigationIcon, Undo2Ico
 import { useState } from "react"
 import { toast } from "sonner"
 
+import { useT } from "@/components/i18n/lang-provider"
 import { addTipToItinerary, dismissTip, saveTip } from "@/app/tips/actions"
 import { NotificationCard } from "@/components/rumbo/place-notification"
 import { placePhotoUrl } from "@/components/rumbo/place-thumb"
@@ -31,6 +32,7 @@ const ACTION = "h-8 rounded-full px-3 text-[13px]"
  * recomendación no descartada queda guardada y avisa al pasar cerca (C-6).
  */
 export function LocalTipCard({ tip, timeZone, onChange, onGo, className }: LocalTipCardProps) {
+  const t = useT()
   const [busy, setBusy] = useState(false)
   /** Horarios para "Agendar", calculados al tocarlo (no al dibujar). */
   const [slots, setSlots] = useState<string[] | null>(null)
@@ -40,7 +42,7 @@ export function LocalTipCard({ tip, timeZone, onChange, onGo, className }: Local
     setBusy(true)
     const res = await fn().catch(() => ({ ok: false, error: "No pude guardar el cambio." }))
     setBusy(false)
-    if (!res.ok) return void toast.error(res.error ?? "No pude guardar el cambio.")
+    if (!res.ok) return void toast.error(t(res.error ?? "No pude guardar el cambio."))
     onOk()
   }
 
@@ -56,14 +58,14 @@ export function LocalTipCard({ tip, timeZone, onChange, onGo, className }: Local
           onClick={() => run(() => saveTip(tip.id), () => onChange?.({ ...tip, status: "saved" }))}
         >
           <Undo2Icon className="size-3.5" />
-          Deshacer
+          {t("Deshacer")}
         </Button>
       </div>
     )
   }
 
   const scheduled = tip.status === "in_plan"
-  const facts = [who ? `Te lo recomendó ${who}` : "Te lo recomendaron", tip.walkMinutes !== null && `${tip.walkMinutes} min a pie`]
+  const facts = [who ? t("Te lo recomendó {who}", { who }) : t("Te lo recomendaron"), tip.walkMinutes !== null && t("{m} min a pie", { m: tip.walkMinutes })]
     .filter(Boolean)
     .join(" · ")
 
@@ -77,19 +79,19 @@ export function LocalTipCard({ tip, timeZone, onChange, onGo, className }: Local
         !tip.placeId ? null : scheduled ? (
           <span className="text-brand inline-flex items-center gap-1 font-medium">
             <CalendarCheckIcon className="size-3.5" />
-            Agendado
+            {t("Agendado")}
           </span>
         ) : (
-          <span className="inline-flex items-center gap-1 font-medium text-[#248A3D]" title="Te aviso cuando pases cerca">
+          <span className="inline-flex items-center gap-1 font-medium text-[#248A3D]" title={t("Te aviso cuando pases cerca")}>
             <BellIcon className="size-3.5" />
-            Te aviso
+            {t("Te aviso")}
           </span>
         )
       }
       actions={
         slots ? (
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-muted-foreground mr-0.5 text-[13px]">¿A qué hora?</span>
+            <span className="text-muted-foreground mr-0.5 text-[13px]">{t("¿A qué hora?")}</span>
             {slots.map((iso) => (
               <Button
                 key={iso}
@@ -103,7 +105,7 @@ export function LocalTipCard({ tip, timeZone, onChange, onGo, className }: Local
                     () => {
                       setSlots(null)
                       onChange?.({ ...tip, status: "in_plan" })
-                      toast.success(`${tip.placeName} quedó agendado a las ${zonedTimeValue(iso, timeZone)}.`)
+                      toast.success(t("{name} quedó agendado a las {time}.", { name: tip.placeName, time: zonedTimeValue(iso, timeZone) }))
                     }
                   )
                 }
@@ -112,7 +114,7 @@ export function LocalTipCard({ tip, timeZone, onChange, onGo, className }: Local
               </Button>
             ))}
             <Button size="sm" variant="ghost" className={cn(ACTION, "ml-auto")} onClick={() => setSlots(null)}>
-              Cancelar
+              {t("Cancelar")}
             </Button>
           </div>
         ) : (
@@ -120,13 +122,13 @@ export function LocalTipCard({ tip, timeZone, onChange, onGo, className }: Local
             {tip.placeId && !scheduled && (
               <Button size="sm" className={ACTION} disabled={busy} onClick={() => setSlots(planSlots(clientNow().getTime()))}>
                 <CalendarPlusIcon className="size-3.5" />
-                Agendar
+                {t("Agendar")}
               </Button>
             )}
             {tip.placeId && onGo && (
               <Button size="sm" variant="secondary" className={ACTION} onClick={() => onGo(tip)}>
                 <NavigationIcon className="size-3.5" />
-                Llevame
+                {t("Llevame")}
               </Button>
             )}
             <Button
@@ -137,7 +139,7 @@ export function LocalTipCard({ tip, timeZone, onChange, onGo, className }: Local
               onClick={() => run(() => dismissTip(tip.id), () => onChange?.({ ...tip, status: "dismissed" }))}
             >
               <XIcon className="size-3.5" />
-              Descartar
+              {t("Descartar")}
             </Button>
           </div>
         )
@@ -145,7 +147,7 @@ export function LocalTipCard({ tip, timeZone, onChange, onGo, className }: Local
     >
       <p className="text-[15px] leading-snug">{facts}</p>
       <p className="text-muted-foreground mt-0.5 line-clamp-2 text-[13px] leading-snug">
-        {tip.placeId ? tip.what : "No lo encontré en el mapa: pedile a Polo que lo busque."}
+        {tip.placeId ? tip.what : t("No lo encontré en el mapa: pedile a Polo que lo busque.")}
       </p>
     </NotificationCard>
   )

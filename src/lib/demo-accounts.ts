@@ -20,6 +20,9 @@ export const DEMO_ACCOUNTS: readonly DemoAccount[] = [
   { email: "nuevo@rumbo.demo", name: "Alex Romero", tagline: "Primer login: arranca con el onboarding", initials: "AR", tint: "#34C759", firstLogin: true },
 ]
 
+/** La de "Probar la demo": entra directo a hablar con Polo. */
+export const DEMO_ACCOUNT_EMAIL = "lucas@rumbo.demo"
+
 export const FALLBACK_TINT = "#8E8E93"
 
 export function findDemoAccount(email: string | undefined | null): DemoAccount | undefined {

@@ -4,6 +4,7 @@ import { BellIcon, BellOffIcon } from "lucide-react"
 import { useEffect, useState } from "react"
 import { toast } from "sonner"
 
+import { useT } from "@/components/i18n/lang-provider"
 import { Button } from "@/components/ui/button"
 import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@/components/ui/item"
 import { currentPushState, disablePush, enablePush, type PushState } from "@/lib/push/browser"
@@ -19,6 +20,7 @@ const DESCRIPTION: Record<PushState, string> = {
 export function PushToggle() {
   const [state, setState] = useState<PushState | null>(null)
   const [busy, setBusy] = useState(false)
+  const t = useT()
 
   useEffect(() => {
     void currentPushState().then(setState)
@@ -29,10 +31,10 @@ export function PushToggle() {
     try {
       const next = state === "on" ? await disablePush() : await enablePush()
       setState(next)
-      if (next === "on") toast.success("Listo: te aviso cuando pases cerca de algo.")
-      if (next === "denied") toast.error("El navegador bloqueó las notificaciones.")
+      if (next === "on") toast.success(t("Listo: te aviso cuando pases cerca de algo."))
+      if (next === "denied") toast.error(t("El navegador bloqueó las notificaciones."))
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "No pude cambiar los avisos.")
+      toast.error(t(err instanceof Error ? err.message : "No pude cambiar los avisos."))
     } finally {
       setBusy(false)
     }
@@ -48,13 +50,13 @@ export function PushToggle() {
         </span>
       </ItemMedia>
       <ItemContent>
-        <ItemTitle className="text-[15px]">Avisos cerca tuyo</ItemTitle>
-        <ItemDescription className="text-[13px]">{DESCRIPTION[state]}</ItemDescription>
+        <ItemTitle className="text-[15px]">{t("Avisos cerca tuyo")}</ItemTitle>
+        <ItemDescription className="text-[13px]">{t(DESCRIPTION[state])}</ItemDescription>
       </ItemContent>
       {(state === "off" || on) && (
         <ItemActions>
           <Button size="sm" variant={on ? "secondary" : "default"} className="rounded-full" disabled={busy} onClick={toggle}>
-            {on ? "Desactivar" : "Activar"}
+            {on ? t("Desactivar") : t("Activar")}
           </Button>
         </ItemActions>
       )}

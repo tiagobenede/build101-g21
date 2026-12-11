@@ -10,6 +10,7 @@ import {
 } from "@/lib/realtime/config"
 import { latLngSchema } from "@/lib/location/schema"
 import { allowSessionMint } from "@/lib/realtime/rate-limit"
+import { getUiLang } from "@/lib/i18n/server"
 import { greetingPrompt } from "@/lib/realtime/instructions"
 import { buildSessionInstructions } from "@/lib/realtime/session-context"
 import { TOOL_DEFINITIONS } from "@/lib/realtime/tools"
@@ -79,6 +80,6 @@ export async function POST(req: Request) {
 
   return NextResponse.json<SessionResponse>({
     success: true,
-    data: { key, model: REALTIME_MODEL, conversationId: conversation.id, greeting: greetingPrompt(ctx.firstName) },
+    data: { key, model: REALTIME_MODEL, conversationId: conversation.id, greeting: greetingPrompt(ctx.firstName, await getUiLang()) },
   })
 }

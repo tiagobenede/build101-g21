@@ -4,6 +4,7 @@ import { gsap } from "gsap"
 import { useRouter } from "next/navigation"
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
 
+import { useT } from "@/components/i18n/lang-provider"
 import { TALK_STATUS_IDLE } from "@/components/rumbo/voice-stage"
 import { VoiceSphere } from "@/components/rumbo/voice-sphere"
 import { cn } from "@/lib/utils"
@@ -17,6 +18,7 @@ const NO_VOLUME = { current: 0 }
  */
 export function AgentLauncher() {
   const router = useRouter()
+  const t = useT()
   const buttonRef = useRef<HTMLButtonElement>(null)
   const [from, setFrom] = useState<DOMRect | null>(null)
   /** Con el mouse encima el blob se despierta: se mueve más rápido, como si fuera a hablar. */
@@ -37,7 +39,7 @@ export function AgentLauncher() {
       <button
         ref={buttonRef}
         type="button"
-        aria-label="Hablar con Polo"
+        aria-label={t("Hablar con Polo")}
         onClick={() => setFrom(buttonRef.current?.getBoundingClientRect() ?? null)}
         onPointerEnter={(e) => e.pointerType === "mouse" && setHovered(true)}
         onPointerLeave={() => setHovered(false)}
@@ -73,6 +75,7 @@ function BlobFlight({ from, onArrive }: { from: DOMRect; onArrive: () => void })
   const backdropRef = useRef<HTMLDivElement>(null)
   const blobRef = useRef<HTMLDivElement>(null)
   const labelRef = useRef<HTMLParagraphElement>(null)
+  const t = useT()
   const arrive = useRef(onArrive)
 
   useLayoutEffect(() => {
@@ -110,7 +113,7 @@ function BlobFlight({ from, onArrive }: { from: DOMRect; onArrive: () => void })
           <VoiceSphere state="off" inputVolumeRef={NO_VOLUME} outputVolumeRef={NO_VOLUME} className="size-56" />
         </div>
         <p ref={labelRef} className="text-muted-foreground h-5 text-[15px]">
-          {TALK_STATUS_IDLE}
+          {t(TALK_STATUS_IDLE)}
         </p>
       </div>
     </div>

@@ -14,8 +14,9 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/places/photo/[i
   if (!user) return new Response(null, { status: 401 })
   if (!allowRequest(`photo:${user.id}`, MAX_PER_MINUTE)) return new Response(null, { status: 429 })
 
-  const { data: place } = await supabase.from("places").select("id, name, lat, lng, data").eq("id", id).maybeSingle()
-  const uri = place ? await getPlacePhotoUri(place) : null
+  const { data: place } = await supabase.from("places").select("id, name, lat, lng, data, image_url").eq("id", id).maybeSingle()
+  // Los lugares del seed de demo traen su foto (Wikimedia): sin key de Google también se ven.
+  const uri = place ? ((place.image_url as string | null) ?? (await getPlacePhotoUri(place))) : null
   if (!uri) return new Response(null, { status: 404, headers: { "Cache-Control": "private, max-age=3600" } })
 
   return new Response(null, { status: 302, headers: { Location: uri, "Cache-Control": "private, max-age=3600" } })

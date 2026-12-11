@@ -3,6 +3,7 @@
 import { gsap } from "gsap"
 import { useLayoutEffect, useRef, type RefObject } from "react"
 
+import { useT } from "@/components/i18n/lang-provider"
 import type { CallState } from "@/hooks/voice-session-types"
 import { cn } from "@/lib/utils"
 
@@ -32,6 +33,7 @@ interface VoiceStageProps {
 export function VoiceStage({ state, inputVolumeRef, outputVolumeRef, glow, status, onStart, className }: VoiceStageProps) {
   const blobRef = useRef<HTMLDivElement>(null)
   const statusRef = useRef<HTMLParagraphElement>(null)
+  const t = useT()
   const first = useRef(true)
 
   useLayoutEffect(() => {
@@ -76,7 +78,7 @@ export function VoiceStage({ state, inputVolumeRef, outputVolumeRef, glow, statu
           type="button"
           onClick={onStart}
           disabled={!tappable}
-          aria-label="Empezar a hablar con Polo"
+          aria-label={t("Empezar a hablar con Polo")}
           className={cn(
             "block rounded-full transition-transform duration-200 focus-visible:ring-4 focus-visible:ring-[#0071E3]/30 focus-visible:outline-none",
             tappable && "pointer-events-auto cursor-pointer hover:scale-[1.03] active:scale-95"
@@ -86,7 +88,7 @@ export function VoiceStage({ state, inputVolumeRef, outputVolumeRef, glow, statu
         </button>
       </div>
       <p ref={statusRef} className="text-muted-foreground h-5 text-[15px]">
-        {status}
+        {t(status)}
       </p>
     </div>
   )

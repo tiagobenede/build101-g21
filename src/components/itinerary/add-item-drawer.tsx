@@ -4,6 +4,7 @@ import { CheckIcon } from "lucide-react"
 import { useState, useTransition, type FormEvent } from "react"
 import { toast } from "sonner"
 
+import { useT } from "@/components/i18n/lang-provider"
 import { addItem } from "@/app/itinerary/actions"
 import { CategoryIcon } from "@/components/rumbo/category-icon"
 import { Button } from "@/components/ui/button"
@@ -53,6 +54,7 @@ export function AddItemDrawer({ open, places, timeZone, today, onClose }: AddIte
 }
 
 function AddForm({ places, timeZone, today, onDone }: Omit<AddItemDrawerProps, "open" | "onClose"> & { onDone: () => void }) {
+  const t = useT()
   const [mode, setMode] = useState<"place" | "text">(places.length > 0 ? "place" : "text")
   const [placeId, setPlaceId] = useState<string | null>(null)
   const [title, setTitle] = useState("")
@@ -78,8 +80,8 @@ function AddForm({ places, timeZone, today, onDone }: Omit<AddItemDrawerProps, "
         sourceRef: null,
         locked: null,
       })
-      if (!res.ok) return void toast.error(res.error)
-      toast.success("Agregado a tu día.")
+      if (!res.ok) return void toast.error(t(res.error))
+      toast.success(t("Agregado a tu día."))
       onDone()
     })
   }
@@ -87,7 +89,7 @@ function AddForm({ places, timeZone, today, onDone }: Omit<AddItemDrawerProps, "
   return (
     <form onSubmit={save} className="flex flex-col gap-4 px-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
       <DrawerHeader className="px-0 text-left">
-        <DrawerTitle>Sumar a hoy</DrawerTitle>
+        <DrawerTitle>{t("Sumar a hoy")}</DrawerTitle>
       </DrawerHeader>
 
       <ToggleGroup
@@ -98,10 +100,10 @@ function AddForm({ places, timeZone, today, onDone }: Omit<AddItemDrawerProps, "
         className="w-full"
       >
         <ToggleGroupItem value="place" className="flex-1">
-          Lugar cercano
+          {t("Lugar cercano")}
         </ToggleGroupItem>
         <ToggleGroupItem value="text" className="flex-1">
-          Otra cosa
+          {t("Otra cosa")}
         </ToggleGroupItem>
       </ToggleGroup>
 
@@ -130,24 +132,24 @@ function AddForm({ places, timeZone, today, onDone }: Omit<AddItemDrawerProps, "
         </div>
       ) : (
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="new-title">¿Qué vas a hacer?</Label>
+          <Label htmlFor="new-title">{t("¿Qué vas a hacer?")}</Label>
           <Input
             id="new-title"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="Cena con amigos"
+            placeholder={t("Cena con amigos")}
             maxLength={120}
           />
         </div>
       )}
 
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor="new-start">A qué hora</Label>
+        <Label htmlFor="new-start">{t("A qué hora")}</Label>
         <Input id="new-start" type="time" value={start} onChange={(e) => setStart(e.target.value)} required />
       </div>
 
       <Button type="submit" size="lg" className="h-12 rounded-full" disabled={!canSave || pending}>
-        Agregar
+        {t("Agregar")}
       </Button>
     </form>
   )

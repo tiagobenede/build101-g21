@@ -8,12 +8,16 @@ import { DEMO_ACCOUNTS, findDemoAccount } from "@/lib/demo-accounts"
 import { createClient } from "@/lib/supabase/server"
 
 const demoEmails = DEMO_ACCOUNTS.map((a) => a.email) as [string, ...string[]]
-const loginSchema = z.object({ email: z.enum(demoEmails) })
+const loginSchema = z.object({
+  email: z.enum(demoEmails),
+  // Adónde va después: "Probar la demo" entra directo a /talk.
+  next: z.enum(["/", "/talk"]).catch("/"),
+})
 
 export type LoginState = { error: string | null }
 
 export async function loginAsDemo(_prev: LoginState, formData: FormData): Promise<LoginState> {
-  const parsed = loginSchema.safeParse({ email: formData.get("email") })
+  const parsed = loginSchema.safeParse({ email: formData.get("email"), next: formData.get("next") })
   if (!parsed.success) return { error: "Cuenta demo inválida." }
 
   const password = process.env.DEMO_PASSWORD
@@ -50,7 +54,7 @@ export async function loginAsDemo(_prev: LoginState, formData: FormData): Promis
     redirect("/onboarding")
   }
 
-  redirect("/")
+  redirect(parsed.data.next)
 }
 
 export async function logout(): Promise<void> {

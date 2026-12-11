@@ -4,6 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 
 import { boundingBox, nearestPlaceLabel, type LatLng } from "@/lib/geo"
 import { askJevChoice } from "@/lib/jev"
+import type { UiLang } from "@/lib/i18n/shared"
 import { timeZoneAt } from "@/lib/location/locale"
 import { sendPushToUser } from "@/lib/push/send"
 import { activeTrip } from "@/lib/translate/server"
@@ -60,18 +61,24 @@ type Row = Record<string, unknown>
 const one = <T>(v: T | T[] | null | undefined): T | null => (Array.isArray(v) ? (v[0] ?? null) : (v ?? null))
 
 /** Revisa si hay algo para avisar en esta posición y, si hay, lo guarda. `now`: la hora del viajero (puede ser simulada). */
-export async function checkProximity(db: SupabaseClient, userId: string, position: LatLng, now = new Date()): Promise<Notification | null> {
+export async function checkProximity(
+  db: SupabaseClient,
+  userId: string,
+  position: LatLng,
+  now = new Date(),
+  lang: UiLang = "es"
+): Promise<Notification | null> {
   // Un ping a la vez por usuario: si el anterior todavía está decidiendo, este se saltea.
   if (running.has(userId)) return null
   running.add(userId)
   try {
-    return await check(db, userId, position, now)
+    return await check(db, userId, position, now, lang)
   } finally {
     running.delete(userId)
   }
 }
 
-async function check(db: SupabaseClient, userId: string, position: LatLng, now: Date): Promise<Notification | null> {
+async function check(db: SupabaseClient, userId: string, position: LatLng, now: Date, lang: UiLang): Promise<Notification | null> {
   const { data: sent, error: sentError } = await db
     .from("notifications")
     .select("place_id, created_at")
@@ -179,7 +186,7 @@ async function check(db: SupabaseClient, userId: string, position: LatLng, now: 
   const timeZone = timeZoneAt(position)
 
   const byRule = pickRuleCandidate(shown, situation)
-  if (byRule) return save(db, userId, byRule, reasonText(byRule, position, timeZone))
+  if (byRule) return save(db, userId, byRule, reasonText(byRule, position, timeZone, lang))
 
   const liked = eligible(shown, situation).filter((c): c is InterestPlace => c.kind === "interest")
   if (liked.length === 0 || !process.env.TYPESAFE_API_KEY) return null
@@ -229,7 +236,7 @@ async function check(db: SupabaseClient, userId: string, position: LatLng, now: 
     console.info(`[proximity] jev (${options.size} opciones, confianza ${answer.confidence}):`, probs.map(([k, v]) => `${name(k)} ${(v * 100).toFixed(0)}%`).join(", "))
   }
   const chosen = answer && readInterestChoice(answer, options)
-  return chosen ? save(db, userId, chosen, reasonText(chosen, position, timeZone)) : null
+  return chosen ? save(db, userId, chosen, reasonText(chosen, position, timeZone, lang)) : null
 }
 
 async function save(db: SupabaseClient, userId: string, c: Candidate, reason: string): Promise<Notification | null> {

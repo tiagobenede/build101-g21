@@ -5,19 +5,21 @@ import { useTransition } from "react"
 import { toast } from "sonner"
 
 import { resetDemo } from "@/app/profile/actions"
+import { useT } from "@/components/i18n/lang-provider"
 import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@/components/ui/item"
 import { Spinner } from "@/components/ui/spinner"
 
 /** Vuelve las cuentas demo a como arrancan, para ensayar la demo de cero. */
 export function ResetDemoButton() {
   const [pending, startTransition] = useTransition()
+  const t = useT()
 
   const reset = () => {
-    if (!window.confirm("¿Reiniciar la demo? Se borran charlas, avisos y cambios al plan de todas las cuentas demo, y se cierra la sesión.")) return
+    if (!window.confirm(t("¿Reiniciar la demo? Se borran charlas, avisos y cambios al plan de todas las cuentas demo, y se cierra la sesión."))) return
     startTransition(async () => {
       // Si sale bien, redirige al login; si no, vuelve con el error.
       const r = await resetDemo()
-      if (!r.ok) toast.error(r.error)
+      if (!r.ok) toast.error(t(r.error))
     })
   }
 
@@ -30,8 +32,8 @@ export function ResetDemoButton() {
           </span>
         </ItemMedia>
         <ItemContent>
-          <ItemTitle className="text-[15px]">Reiniciar demo</ItemTitle>
-          <ItemDescription className="text-[13px]">Todas las cuentas demo vuelven a como arrancan</ItemDescription>
+          <ItemTitle className="text-[15px]">{t("Reiniciar demo")}</ItemTitle>
+          <ItemDescription className="text-[13px]">{t("Todas las cuentas demo vuelven a como arrancan")}</ItemDescription>
         </ItemContent>
         <ItemActions>
           {pending ? <Spinner className="text-muted-foreground" /> : <ChevronRightIcon className="text-muted-foreground/60 size-4" />}

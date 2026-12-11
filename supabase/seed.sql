@@ -91,5 +91,6 @@ insert into public.itinerary_items (trip_id, title, notes, starts_at, ends_at, l
   ('aaaaaaa1-0000-4000-8000-000000000003', 'Clase de cocina francesa', 'Traer delantal',
    (date_trunc('day', now() at time zone 'Europe/Paris') + interval '18 hours') at time zone 'Europe/Paris', (date_trunc('day', now() at time zone 'Europe/Paris') + interval '20 hours') at time zone 'Europe/Paris', 48.8650, 2.3600);
 
--- Los puntos de interés no van en el seed: vienen de Google Places y se guardan en
--- `places` la primera vez que alguien abre la app cerca (src/lib/places/nearby.ts).
+-- Los puntos de interés vienen de Google Places y se guardan en
+-- `places` la primera vez que alguien abre la app cerca (src/lib/places/nearby.ts). Para correr
+-- sin GOOGLE_API_KEY, seed-places.sql carga lugares de demo en París y Nueva York.

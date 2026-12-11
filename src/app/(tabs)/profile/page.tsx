@@ -1,7 +1,8 @@
-import { ChevronRightIcon, LogOutIcon } from "lucide-react"
+import { ChevronRightIcon, LanguagesIcon, LogOutIcon } from "lucide-react"
 import { Suspense } from "react"
 
 import { logout } from "@/app/login/actions"
+import { LangSwitch } from "@/components/i18n/lang-switch"
 import { PushToggle } from "@/components/notifications/push-toggle"
 import { InterestsEditor } from "@/components/profile/interests-editor"
 import { ResetDemoButton } from "@/components/profile/reset-demo-button"
@@ -12,17 +13,18 @@ import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle }
 import { INTEREST_TAGS } from "@/lib/agent/rank"
 import { FALLBACK_TINT } from "@/lib/demo-accounts"
 import { getTravelerContext } from "@/lib/data/session"
+import { getT } from "@/lib/i18n/server"
 
 async function ProfileContent() {
-  const ctx = await getTravelerContext()
+  const [ctx, t] = await Promise.all([getTravelerContext(), getT()])
   const { dietary, mobility, pace, schedule } = ctx.constraints
   const details = [
-    ctx.homeCity && { label: "Vivís en", value: ctx.homeCity },
-    ctx.travelStyle && { label: "Cómo viajás", value: ctx.travelStyle },
-    pace && { label: "Ritmo", value: pace },
-    schedule && { label: "Horario", value: schedule },
-    dietary.length > 0 && { label: "Comida", value: dietary.join(", ") },
-    mobility && { label: "Movilidad", value: mobility },
+    ctx.homeCity && { label: t("Vivís en"), value: ctx.homeCity },
+    ctx.travelStyle && { label: t("Cómo viajás"), value: t(ctx.travelStyle) },
+    pace && { label: t("Ritmo"), value: t(pace) },
+    schedule && { label: t("Horario"), value: t(schedule) },
+    dietary.length > 0 && { label: t("Comida"), value: dietary.map((d) => t(d)).join(", ") },
+    mobility && { label: t("Movilidad"), value: t(mobility) },
   ].filter((d): d is { label: string; value: string } => Boolean(d))
 
   return (
@@ -42,7 +44,7 @@ async function ProfileContent() {
       <InterestsEditor interests={ctx.interests} options={INTEREST_TAGS} />
 
       {details.length > 0 && (
-        <Section title="Sobre vos">
+        <Section title={t("Sobre vos")}>
           <GroupedList>
             {details.map((d) => (
               <Item key={d.label} className="rounded-none px-4 py-3">
@@ -56,8 +58,22 @@ async function ProfileContent() {
         </Section>
       )}
 
-      <Section title="Configuración">
+      <Section title={t("Configuración")}>
         <GroupedList>
+          <Item className="rounded-none px-4 py-3">
+            <ItemMedia>
+              <span className="flex size-9 items-center justify-center rounded-[10px] bg-[#0071E3] text-white">
+                <LanguagesIcon className="size-[18px]" />
+              </span>
+            </ItemMedia>
+            <ItemContent>
+              <ItemTitle className="text-[15px]">{t("Idioma")}</ItemTitle>
+              <ItemDescription className="text-[13px]">{t("De la app, de Polo y de las pantallas.")}</ItemDescription>
+            </ItemContent>
+            <ItemActions>
+              <LangSwitch />
+            </ItemActions>
+          </Item>
           <PushToggle />
         </GroupedList>
       </Section>
@@ -76,8 +92,8 @@ async function ProfileContent() {
                 </span>
               </ItemMedia>
               <ItemContent>
-                <ItemTitle className="text-[15px] text-[#FF3B30]">Salir</ItemTitle>
-                <ItemDescription className="text-[13px]">Cerrar sesión y cambiar de cuenta</ItemDescription>
+                <ItemTitle className="text-[15px] text-[#FF3B30]">{t("Salir")}</ItemTitle>
+                <ItemDescription className="text-[13px]">{t("Cerrar sesión y cambiar de cuenta")}</ItemDescription>
               </ItemContent>
               <ItemActions>
                 <ChevronRightIcon className="text-muted-foreground/60 size-4" />

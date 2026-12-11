@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react"
 
+import { useT } from "@/components/i18n/lang-provider"
 import { cn } from "@/lib/utils"
 
 import { useLocation } from "./location-provider"
@@ -16,6 +17,7 @@ interface JoystickProps {
 
 /** Joystick (nipplejs) que mueve la ubicación simulada. */
 export function Joystick({ className, size = DEFAULT_SIZE_PX }: JoystickProps) {
+  const t = useT()
   const zoneRef = useRef<HTMLDivElement>(null)
   const { setVector } = useLocation()
 
@@ -54,7 +56,7 @@ export function Joystick({ className, size = DEFAULT_SIZE_PX }: JoystickProps) {
   return (
     <div
       ref={zoneRef}
-      aria-label="Joystick para moverte"
+      aria-label={t("Joystick para moverte")}
       className={cn("bg-card/90 relative rounded-full shadow-lg backdrop-blur-xl touch-none", className)}
       style={{ width: size, height: size }}
     />

@@ -5,6 +5,7 @@ import { useState, useTransition } from "react"
 import { toast } from "sonner"
 
 import { createTripInvite, joinTripWithCode, leaveCurrentTrip } from "@/app/trip/actions"
+import { useT } from "@/components/i18n/lang-provider"
 import { GroupedList, Section } from "@/components/rumbo/section"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -37,40 +38,41 @@ export function TripSharing({ people, isOwner }: TripSharingProps) {
   const [invite, setInvite] = useState<{ code: string; link: string } | null>(null)
   const [code, setCode] = useState("")
   const [pending, startTransition] = useTransition()
+  const t = useT()
 
   const createInvite = () =>
     startTransition(async () => {
       const r = await createTripInvite()
-      if (!r.ok) return void toast.error(r.error)
+      if (!r.ok) return void toast.error(t(r.error))
       setInvite({ code: r.data.code, link: `${window.location.origin}/join/${r.data.code}` })
     })
 
   const copy = async (text: string) => {
     try {
       await navigator.clipboard.writeText(text)
-      toast.success("Copiado.")
+      toast.success(t("Copiado."))
     } catch {
-      toast.error("No pude copiar: pasalo a mano.")
+      toast.error(t("No pude copiar: pasalo a mano."))
     }
   }
 
   const join = () =>
     startTransition(async () => {
       const r = await joinTripWithCode(code)
-      if (!r.ok) return void toast.error(r.error)
+      if (!r.ok) return void toast.error(t(r.error))
       setCode("")
-      toast.success("Listo, ya están en el mismo viaje.")
+      toast.success(t("Listo, ya están en el mismo viaje."))
     })
 
   const leave = () =>
     startTransition(async () => {
       const r = await leaveCurrentTrip()
-      if (!r.ok) return void toast.error(r.error)
-      toast.success("Saliste del viaje compartido.")
+      if (!r.ok) return void toast.error(t(r.error))
+      toast.success(t("Saliste del viaje compartido."))
     })
 
   return (
-    <Section title="Viajan juntos">
+    <Section title={t("Viajan juntos")}>
       <GroupedList>
         {people.map((p) => (
           <Item key={p.userId} className="rounded-none px-4 py-3">
@@ -82,15 +84,15 @@ export function TripSharing({ people, isOwner }: TripSharingProps) {
             <ItemContent>
               <ItemTitle className="text-[15px]">
                 {p.name}
-                {p.isMe && <span className="text-muted-foreground font-normal"> (vos)</span>}
+                {p.isMe && <span className="text-muted-foreground font-normal"> ({t("vos")})</span>}
               </ItemTitle>
               <ItemDescription className="text-[13px]">
-                {[p.isOwner ? "Armó el viaje" : null, p.note].filter(Boolean).join(" · ") || "Se sumó al viaje"}
+                {[p.isOwner ? t("Armó el viaje") : null, p.note].filter(Boolean).join(" · ") || t("Se sumó al viaje")}
               </ItemDescription>
             </ItemContent>
             {p.isMe && !isOwner && (
               <ItemActions>
-                <Button variant="ghost" size="icon" className="rounded-full" aria-label="Salir del viaje" disabled={pending} onClick={leave}>
+                <Button variant="ghost" size="icon" className="rounded-full" aria-label={t("Salir del viaje")} disabled={pending} onClick={leave}>
                   <LogOutIcon className="size-4" />
                 </Button>
               </ItemActions>
@@ -102,18 +104,18 @@ export function TripSharing({ people, isOwner }: TripSharingProps) {
           {invite ? (
             <div className="flex items-center gap-3">
               <div className="min-w-0 flex-1">
-                <p className="text-muted-foreground text-[13px]">Código para sumarse (vale 7 días)</p>
+                <p className="text-muted-foreground text-[13px]">{t("Código para sumarse (vale 7 días)")}</p>
                 <p className="text-2xl font-semibold tracking-[0.2em] tabular-nums">{invite.code}</p>
               </div>
               <Button variant="secondary" className="rounded-full" onClick={() => void copy(invite.link)}>
                 <CopyIcon />
-                Copiar link
+                {t("Copiar link")}
               </Button>
             </div>
           ) : (
             <Button variant="secondary" className="h-11 rounded-full" disabled={pending} onClick={createInvite}>
               <UserPlusIcon />
-              Invitar a alguien
+              {t("Invitar a alguien")}
             </Button>
           )}
 
@@ -127,14 +129,14 @@ export function TripSharing({ people, isOwner }: TripSharingProps) {
             <Input
               value={code}
               onChange={(e) => setCode(e.target.value.toUpperCase())}
-              placeholder="Código de otro viaje"
+              placeholder={t("Código de otro viaje")}
               maxLength={6}
               autoCapitalize="characters"
               className={cn("h-11 rounded-full px-4", code && "tracking-widest")}
-              aria-label="Código de invitación"
+              aria-label={t("Código de invitación")}
             />
             <Button type="submit" className="h-11 rounded-full" disabled={pending || code.trim().length < 6}>
-              Unirme
+              {t("Unirme")}
             </Button>
           </form>
         </div>
