@@ -38,14 +38,15 @@ import { Card } from "@/components/ui/card"
 import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@/components/ui/item"
 import { Spinner } from "@/components/ui/spinner"
 import { useGenUi } from "@/hooks/use-genui"
+import { useMenuReader } from "@/hooks/use-menu-reader"
 import { usePhotoLookup, type PhotoMatch } from "@/hooks/use-photo-lookup"
-import { useRealtimeCall } from "@/hooks/use-realtime-call"
+import { useRealtimeCall, type CameraMode } from "@/hooks/use-realtime-call"
 import type { CallState, PlaceCard } from "@/hooks/voice-session-types"
 import { clientNow, useClock } from "@/hooks/use-clock"
 import type { FoundTip } from "@/app/api/translate/tips/route"
 import { distanceMeters } from "@/lib/geo"
 import { followUpPlaceIds } from "@/lib/genui/context"
-import type { GenUiPlace, GenUiRequest } from "@/lib/genui/types"
+import type { GenUiMenu, GenUiPlace, GenUiRequest } from "@/lib/genui/types"
 import { addMinutesIso, zonedDateKey, zonedTimeToIso, zonedTimeValue } from "@/lib/time/zoned"
 import type { LocalTipView } from "@/lib/tips/view"
 import { LANGUAGES, type Lang } from "@/lib/translate/config"
@@ -101,7 +102,10 @@ export function TalkClient({ location, nextCommitment, places, mapPlaces, stops 
   // El agente abre el traductor (open_translator): lo hace el mismo botón de "Traducir".
   const openTranslatorRef = useRef<() => void>(() => undefined)
   const onOpenTranslator = useCallback(() => openTranslatorRef.current(), [])
-  const call = useRealtimeCall(places, position, onScreen, onOpenTranslator)
+  // El agente abre la cámara (open_camera): para leer una carta o ver qué es algo.
+  const openCameraRef = useRef<(mode: CameraMode) => void>(() => {})
+  const onOpenCamera = useCallback((mode: CameraMode) => openCameraRef.current(mode), [])
+  const call = useRealtimeCall(places, position, onScreen, onOpenTranslator, onOpenCamera)
   const { note, say } = call
 
   // Lo que el viajero toca en la pantalla también se lo contamos al agente: es uno solo.
@@ -190,6 +194,13 @@ export function TalkClient({ location, nextCommitment, places, mapPlaces, stops 
   // "¿Qué estoy viendo?": la foto se muestra en pantalla y el agente queda sabiendo qué es
   // (si la llamada no está abierta, se lo cuenta al abrirla).
   const [cameraOpen, setCameraOpen] = useState(false)
+  const [cameraMode, setCameraMode] = useState<CameraMode>("look")
+  useEffect(() => {
+    openCameraRef.current = (mode) => {
+      setCameraMode(mode)
+      setCameraOpen(true)
+    }
+  }, [])
   const onPhotoMatch = useCallback(
     ({ name, kind, where, description, place, photoUrl }: PhotoMatch) => {
       void showScreen({
@@ -228,6 +239,37 @@ export function TalkClient({ location, nextCommitment, places, mapPlaces, stops 
             `No se pudo saber qué hay en la foto (${reason}). Decíselo en una frase y sugerí sacar otra, más de frente y con el lugar o la obra entera.`,
             { respond: true }
           ),
+      }),
+      [note]
+    )
+  )
+
+  // La carta: la pantalla la muestra (Menu) y el agente recomienda en voz con lo mismo.
+  const onMenu = useCallback(
+    (menu: GenUiMenu) => {
+      void showScreen({ request: "Leé la carta que fotografió", placeIds: [], menu })
+      const picks = menu.dishes.filter((d) => d.fit === "good")
+      const avoid = menu.dishes.filter((d) => d.fit === "avoid")
+      const dish = (d: GenUiMenu["dishes"][number]) => `${d.original} (${d.translation}${d.price ? `, ${d.price}` : ""})`
+      note(
+        `Llegó la carta que fotografió el viajero${menu.restaurant ? ` (${menu.restaurant})` : ""}; ya se muestra en la pantalla, traducida. ` +
+          `Platos: ${menu.dishes.map(dish).join("; ")}. ` +
+          (picks.length ? `Le convienen: ${picks.map((d) => `${d.original} (${d.why ?? ""})`).join("; ")}. ` : "") +
+          (avoid.length ? `No van con su dieta: ${avoid.map((d) => `${d.original} (${d.why ?? ""})`).join("; ")}. ` : "") +
+          "Recomendale un plato en una o dos frases cortas y decile que tocando un plato en la pantalla ve cómo pedirlo y se lo dice en voz alta. Si pregunta por otro plato, usá estos datos; no inventes platos ni precios.",
+        { keep: true, respond: true }
+      )
+    },
+    [note, showScreen]
+  )
+  const menuReader = useMenuReader(
+    useCallback(() => positionRef.current, []),
+    onMenu,
+    useMemo(
+      () => ({
+        onStart: () =>
+          note("El viajero le sacó una foto a una carta y la estoy leyendo: tarda unos segundos. Decile solo eso en una frase corta.", { respond: true }),
+        onFail: (reason: string) => note(`No se pudo leer la carta (${reason}). Decíselo en una frase y sugerí otra foto, de frente y con luz.`, { respond: true }),
       }),
       [note]
     )
@@ -449,7 +491,7 @@ export function TalkClient({ location, nextCommitment, places, mapPlaces, stops 
                   label={call.micMuted ? t("Activar micrófono") : t("Silenciar micrófono")}
                   icon={call.micMuted ? <MicOffIcon /> : <MicIcon />}
                 />
-                <ToolButton label={t("Sacar foto")} icon={<CameraIcon />} busy={photo.busy} onClick={() => setCameraOpen(true)} />
+                <ToolButton label={t("Sacar foto")} icon={<CameraIcon />} busy={photo.busy || menuReader.busy} onClick={() => setCameraOpen(true)} />
                 <Button
                   onClick={call.end}
                   aria-label={t("Terminar")}
@@ -471,14 +513,20 @@ export function TalkClient({ location, nextCommitment, places, mapPlaces, stops 
                   <MicIcon className="size-5" />
                   {t("Hablar con Polo")}
                 </Button>
-                <ToolButton label={t("Sacar foto")} icon={<CameraIcon />} busy={photo.busy} onClick={() => setCameraOpen(true)} />
+                <ToolButton label={t("Sacar foto")} icon={<CameraIcon />} busy={photo.busy || menuReader.busy} onClick={() => setCameraOpen(true)} />
                 <ToolButton label={t("Traducir")} icon={<LanguagesIcon />} onClick={openTranslator} />
               </div>
             )}
           </footer>
         </>
       )}
-      <CameraSheet open={cameraOpen} onOpenChange={setCameraOpen} onPhoto={(blob) => void photo.look(blob)} />
+      <CameraSheet
+        open={cameraOpen}
+        onOpenChange={setCameraOpen}
+        mode={cameraMode}
+        onModeChange={setCameraMode}
+        onPhoto={(blob, mode) => void (mode === "menu" ? menuReader.read(blob) : photo.look(blob))}
+      />
     </main>
   )
 }

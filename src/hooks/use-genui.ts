@@ -26,7 +26,7 @@ export function useGenUi(getLocation: () => LatLng | null) {
 
   useEffect(() => () => abortRef.current?.abort(), [])
 
-  const show = useCallback(async ({ request, placeIds, candidates = false, story = null, seen = null, phrase = null }: GenUiRequest) => {
+  const show = useCallback(async ({ request, placeIds, candidates = false, story = null, seen = null, phrase = null, menu = null }: GenUiRequest) => {
     abortRef.current?.abort()
     const abort = new AbortController()
     abortRef.current = abort
@@ -46,6 +46,7 @@ export function useGenUi(getLocation: () => LatLng | null) {
           story,
           seen: seen && { ...seen, photoUrl: undefined },
           phrase,
+          menu,
         }),
         signal: abort.signal,
       })

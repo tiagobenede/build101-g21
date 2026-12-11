@@ -48,6 +48,38 @@ export type GenUiPhrase = {
   lang: string
 }
 
+/** Etiquetas de un plato de la carta (las dibuja el componente Menu). */
+export const MENU_TAGS = ["vegetariano", "vegano", "picante", "frutos secos", "gluten", "cerdo", "mariscos", "carne", "pescado", "alcohol", "postre"] as const
+export type MenuTag = (typeof MENU_TAGS)[number]
+
+/** Un plato de la carta leída con la cámara. */
+export type MenuDish = {
+  id: string
+  /** Como está escrito en la carta: "Soupe à l'oignon". */
+  original: string
+  /** En el idioma del viajero: "French onion soup". */
+  translation: string
+  /** Qué es, en una línea (null si el nombre ya lo dice). */
+  description: string | null
+  /** Como figura en la carta: "12 €". */
+  price: string | null
+  tags: MenuTag[]
+  /** good: Polo lo recomienda para este viajero; avoid: choca con su dieta o lo que evita. */
+  fit: "good" | "avoid" | null
+  /** Por qué es good o avoid, en pocas palabras. */
+  why: string | null
+  /** La frase para pedirlo, en el idioma de la carta: "Je voudrais la soupe à l'oignon, s'il vous plaît." */
+  order: string
+}
+
+/** La carta que leyó la cámara. */
+export type GenUiMenu = {
+  restaurant: string | null
+  /** BCP 47 de la carta, para leer el pedido en voz alta: "fr-FR". */
+  lang: string
+  dishes: MenuDish[]
+}
+
 /** Datos que acompañan a una pantalla generada: los componentes buscan acá por id. */
 export type GenUiData = {
   origin: LatLng
@@ -58,6 +90,7 @@ export type GenUiData = {
   story: GenUiStory | null
   seen: GenUiSeen | null
   phrase: GenUiPhrase | null
+  menu: GenUiMenu | null
 }
 
 /** Lo que pide la llamada de voz (tool show_ui o resultado de una recomendación). */
@@ -73,6 +106,7 @@ export type GenUiRequest = {
   story?: GenUiStory | null
   seen?: GenUiSeen | null
   phrase?: GenUiPhrase | null
+  menu?: GenUiMenu | null
 }
 
 /** Primera línea del stream: los datos; después, OpenUI Lang. */

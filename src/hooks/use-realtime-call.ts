@@ -26,11 +26,22 @@ import { tNow } from "@/components/i18n/lang-provider"
 
 import type { CallState, MentionedPlace, PlaceCard, VoiceCall } from "./voice-session-types"
 
+export type CameraMode = "look" | "menu"
+
+/** El modo que pidió el agente; si no se entiende, la cámara de siempre. */
+function cameraModeFrom(args: unknown): CameraMode {
+  try {
+    return (JSON.parse(String(args)) as { mode?: unknown }).mode === "menu" ? "menu" : "look"
+  } catch {
+    return "look"
+  }
+}
+
 const IDLE_CHECK_MS = 5_000
 /** Tools que no necesitan que el agente vuelva a hablar cuando terminan. */
 const SILENT_TOOLS = new Set(["remember"])
 /** Los corre el cliente: no pasan por /api/realtime/tools. */
-const CLIENT_TOOLS = new Set(["open_translator"])
+const CLIENT_TOOLS = new Set(["open_translator", "open_camera"])
 const MAX_PENDING_NOTES = 3
 /** Tablas que cambian lo que sabe el agente: si se tocan con la llamada abierta, se rearman las instrucciones. */
 const CONTEXT_TABLES = ["itinerary_items", "profiles", "interests", "local_tips", "trip_members"] as const
@@ -70,7 +81,9 @@ export function useRealtimeCall(
   /** La pantalla: lugares del último tool del agente, o null para vaciarla. */
   onScreen?: (screen: GenUiRequest | null) => void,
   /** El agente abre el traductor (`open_translator`). */
-  onOpenTranslator?: () => void
+  onOpenTranslator?: () => void,
+  /** El agente abre la cámara (`open_camera`): para leer una carta o ver qué es algo. */
+  onOpenCamera?: (mode: CameraMode) => void
 ): VoiceCall {
   const [state, setState] = useState<CallState>("off")
   const [places, setPlaces] = useState<MentionedPlace[]>([])
@@ -91,10 +104,12 @@ export function useRealtimeCall(
   const queueRef = useRef<ResponseQueue | null>(null)
   const onScreenRef = useRef(onScreen)
   const onOpenTranslatorRef = useRef(onOpenTranslator)
+  const onOpenCameraRef = useRef(onOpenCamera)
   useEffect(() => {
     onScreenRef.current = onScreen
     onOpenTranslatorRef.current = onOpenTranslator
-  }, [onScreen, onOpenTranslator])
+    onOpenCameraRef.current = onOpenCamera
+  }, [onScreen, onOpenTranslator, onOpenCamera])
   /** Adonde va (el último show_route): al llegar se le avisa al agente, una vez. */
   const destinationRef = useRef<ToolResult["destination"] | null>(null)
   /** Ubicación en vivo (joystick o GPS) y la última que se le avisó a la llamada. */
@@ -196,6 +211,7 @@ export function useRealtimeCall(
           if (screen.kind === "clear") onScreenRef.current?.(null)
           if (result.destination) destinationRef.current = result.destination
           if (ev.name === "open_translator") onOpenTranslatorRef.current?.()
+          if (ev.name === "open_camera") onOpenCameraRef.current?.(cameraModeFrom(ev.arguments))
         },
         { silent }
       )

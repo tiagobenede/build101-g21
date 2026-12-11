@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest"
 
 import { chatbotVersion, readingCost } from "./chatbot"
+import { SAMPLE_MENU } from "@/lib/menu/sample"
+
 import type { GenUiData, GenUiPlace } from "./types"
 
 const place = (id: string, name: string, extra: Partial<GenUiPlace> = {}): GenUiPlace => ({
@@ -30,6 +32,7 @@ const data: GenUiData = {
   story: null,
   seen: null,
   phrase: null,
+  menu: null,
 }
 
 describe("chatbotVersion", () => {
@@ -65,6 +68,15 @@ describe("chatbotVersion", () => {
   it("ignores ids that are not in the screen data", () => {
     const text = chatbotVersion(`hero = PlaceHero("made-up", "x")`, data, "en")
     expect(text).not.toContain("made-up")
+  })
+})
+
+describe("chatbotVersion with a menu", () => {
+  it("dumps every dish as text, with no picks or ordering help", () => {
+    const text = chatbotVersion(`root = Screen([m])\nm = Menu()`, { ...data, menu: SAMPLE_MENU }, "en")
+    expect(text).toContain("1. **Soupe à l'oignon gratinée** – French onion soup (9 €)")
+    expect(text).toContain("7. **Crème brûlée**")
+    expect(text).not.toContain("Je voudrais")
   })
 })
 

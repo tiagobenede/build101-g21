@@ -17,11 +17,15 @@ function parseUserMessage(text) {
 
 const has = (s, ...words) => words.some((w) => s.includes(w))
 
-export function screenFor({ request = "", places = [], itinerary_today = [], local_time = "16:00", story, seen, phrase }) {
+export function screenFor({ request = "", places = [], itinerary_today = [], local_time = "16:00", story, seen, phrase, menu }) {
   const r = request.toLowerCase()
   const ids = places.map((p) => p.id)
   const [first, ...rest] = ids
   const q = (s) => JSON.stringify(s)
+  if (menu) {
+    const pick = menu.picks?.[0]?.name ?? "the first dish"
+    return ["root = Screen([say, menu])", `say = Say(${q(`Go for the ${pick}: it's the classic here.`)})`, "menu = Menu()"]
+  }
   if (seen) return ["root = Screen([seen, story])", "seen = Seen()", "story = Story()"]
   if (phrase) return ["root = Screen([say, phrase])", `say = Say(${q("Here's how to say it:")})`, "phrase = Phrase()"]
   if (story) return ["root = Screen([say, story])", `say = Say(${q("A bit of history.")})`, "story = Story()"]
@@ -72,7 +76,35 @@ export function screenFor({ request = "", places = [], itinerary_today = [], loc
   ]
 }
 
+/** What the menu reader (Responses API, schema "menu") reads from any photo: a Paris bistro. */
+const MENU = {
+  is_menu: true,
+  restaurant: "Le Petit Rivoli",
+  lang: "fr-FR",
+  dishes: [
+    ["Soupe à l'oignon gratinée", "French onion soup", "Onion broth under melted Comté and toast", "9 €", ["vegetariano"], "good", "The Paris classic, and light before dinner", "Je voudrais la soupe à l'oignon, s'il vous plaît."],
+    ["Escargots de Bourgogne (6)", "Burgundy snails (6)", "Baked in garlic and parsley butter", "12 €", [], null, null, "Je voudrais les escargots, s'il vous plaît."],
+    ["Croque-monsieur", "Ham and cheese toastie", "Grilled with béchamel and Gruyère", "11 €", ["cerdo"], null, null, "Je voudrais un croque-monsieur, s'il vous plaît."],
+    ["Bœuf bourguignon", "Beef bourguignon", "Beef slow-cooked in red wine", "19 €", ["carne", "alcohol"], null, null, "Je voudrais le bœuf bourguignon, s'il vous plaît."],
+    ["Ratatouille niçoise", "Ratatouille", "Stewed summer vegetables from Nice", "14 €", ["vegano"], null, null, "Je voudrais la ratatouille, s'il vous plaît."],
+    ["Tarte Tatin, crème fraîche", "Upside-down apple tart", "Caramelized apples, served warm", "8 €", ["postre"], "good", "Invented in France, made in-house", "Je voudrais une tarte Tatin, s'il vous plaît."],
+    ["Crème brûlée", "Crème brûlée", null, "8 €", ["postre"], null, null, "Je voudrais une crème brûlée, s'il vous plaît."],
+  ].map(([original, translation, description, price, tags, fit, why, order]) => ({ original, translation, description, price, tags, fit, why, order })),
+}
+
 const server = createServer(async (req, res) => {
+  if (req.method === "POST" && req.url.endsWith("/responses")) {
+    let body = ""
+    for await (const chunk of req) body += chunk
+    const name = JSON.parse(body || "{}").text?.format?.name
+    if (name !== "menu") {
+      res.writeHead(400).end()
+      return
+    }
+    res.writeHead(200, { "Content-Type": "application/json" })
+    res.end(JSON.stringify({ status: "completed", output: [{ content: [{ type: "output_text", text: JSON.stringify(MENU) }] }] }))
+    return
+  }
   if (req.method !== "POST" || !req.url.endsWith("/chat/completions")) {
     res.writeHead(404).end()
     return

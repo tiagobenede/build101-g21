@@ -98,6 +98,9 @@ export const toolSchemas = {
   }),
   translation_transcript: z.object({}),
   open_translator: z.object({}),
+  open_camera: z.object({
+    mode: z.enum(["look", "menu"]).describe("menu: para leer una carta de restaurante. look: para saber qué es algo (un lugar, una obra)."),
+  }),
 } as const
 
 export type ToolResult = {
@@ -137,6 +140,8 @@ const descriptions: Record<ToolName, string> = {
     "Guarda algo que contó de sí y sirve para después: qué come, qué evita, qué le gusta, cómo se mueve. Con interest, el gusto entra en su perfil y en las próximas recomendaciones (con avoid, se saca). Las restricciones de comida se respetan siempre.",
   open_translator:
     "Abre el traductor en la pantalla para que el viajero hable con una persona local (en un hotel, una boletería, un negocio). Usalo solo si aceptó la ayuda o lo pidió. Antes decí una sola frase corta ('dale, te abro el traductor'): mientras está abierto no escuchás ni hablás.",
+  open_camera:
+    "Abre la cámara en la pantalla para que el viajero saque una foto. mode menu: tiene una carta o un menú enfrente y quiere entenderlo o saber qué pedir ('leeme la carta', '¿qué pido?', 'no entiendo el menú'). mode look: quiere saber qué es algo que está viendo. Antes decí una frase corta ('dale, sacale una foto a la carta'); el resultado te llega solo cuando saca la foto.",
   translation_transcript:
     "La charla entera que el viajero tuvo hace un rato con una persona local usando el traductor (lo que dijo cada uno, en el original y traducido). Usalo cuando necesites lo que se dijo exactamente y el resumen no alcanza.",
 }

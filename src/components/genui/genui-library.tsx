@@ -4,19 +4,31 @@ import "@/lib/genui/no-devtools"
 
 import type { ComponentRenderer } from "@openuidev/react-lang"
 import {
+  BanIcon,
+  BeefIcon,
   BookOpenIcon,
+  CakeSliceIcon,
   CalendarPlusIcon,
   CameraIcon,
   CheckIcon,
   CloudSunIcon,
+  FishIcon,
+  FlameIcon,
   FootprintsIcon,
+  LeafIcon,
   LoaderCircleIcon,
   LockIcon,
   NavigationIcon,
+  NutIcon,
   PlusIcon,
+  ShellIcon,
   SparklesIcon,
+  SproutIcon,
   StarIcon,
+  UtensilsIcon,
   Volume2Icon,
+  WheatIcon,
+  WineIcon,
   XIcon,
 } from "lucide-react"
 import dynamic from "next/dynamic"
@@ -24,14 +36,15 @@ import { createContext, useContext, useMemo, useState, type ReactNode } from "re
 import { createPortal } from "react-dom"
 import { toast } from "sonner"
 
-import { useT } from "@/components/i18n/lang-provider"
+import { useT, useUiLang } from "@/components/i18n/lang-provider"
 import { CategoryIcon, categoryColor } from "@/components/rumbo/category-icon"
 import { PlaceThumb } from "@/components/rumbo/place-thumb"
 import { Button } from "@/components/ui/button"
 import { useLocation } from "@/components/location/location-provider"
 import { useWalkingRoute } from "@/hooks/use-walking-route"
 import { buildGenUiLibrary, type GenUiComponentName, type genUiSchemas } from "@/lib/genui/library"
-import type { GenUiData, GenUiPlace } from "@/lib/genui/types"
+import type { GenUiData, GenUiPlace, MenuDish, MenuTag } from "@/lib/genui/types"
+import { intlLocale } from "@/lib/i18n/shared"
 import { formatDistance, distanceMeters, walkMinutes } from "@/lib/geo"
 import { pathMeters, remainingWalk, REROUTE_METERS } from "@/lib/maps/walk-progress"
 import { cn } from "@/lib/utils"
@@ -517,27 +530,33 @@ async function phraseAudioUrl(text: string, lang: string): Promise<string> {
   return url
 }
 
-const Phrase: ComponentRenderer<Props<"Phrase">> = () => {
-  const { data } = useEnv()
-  const t = useT()
+/** Decir una frase en voz alta (ElevenLabs, o la voz del sistema si falla). */
+function useSpeak() {
   const [state, setState] = useState<"idle" | "loading" | "playing">("idle")
-  const phrase = data.phrase
-  if (!phrase) return null
-
-  const play = async () => {
+  const play = async (text: string, lang: string) => {
     if (state !== "idle") return
     setState("loading")
     try {
-      const audio = new Audio(await phraseAudioUrl(phrase.text, phrase.lang))
+      const audio = new Audio(await phraseAudioUrl(text, lang))
       audio.onended = () => setState("idle")
       audio.onerror = () => setState("idle")
       await audio.play()
       setState("playing")
     } catch {
-      speakWithSystem(phrase.text, phrase.lang)
+      speakWithSystem(text, lang)
       setState("idle")
     }
   }
+  return { state, play }
+}
+
+const Phrase: ComponentRenderer<Props<"Phrase">> = () => {
+  const { data } = useEnv()
+  const t = useT()
+  const { state, play: speak } = useSpeak()
+  const phrase = data.phrase
+  if (!phrase) return null
+  const play = () => speak(phrase.text, phrase.lang)
 
   return (
     <article className="bg-card flex flex-col gap-2 rounded-[22px] p-4">
@@ -641,6 +660,149 @@ const Seen: ComponentRenderer<Props<"Seen">> = () => {
   )
 }
 
+/** Las etiquetas de un plato: nombre visible e ícono. */
+const MENU_TAG_VIEW: Record<MenuTag, { label: string; icon: typeof LeafIcon }> = {
+  vegetariano: { label: "Vegetariano", icon: LeafIcon },
+  vegano: { label: "Vegano", icon: SproutIcon },
+  picante: { label: "Picante", icon: FlameIcon },
+  "frutos secos": { label: "Frutos secos", icon: NutIcon },
+  gluten: { label: "Gluten", icon: WheatIcon },
+  cerdo: { label: "Cerdo", icon: BeefIcon },
+  mariscos: { label: "Mariscos", icon: ShellIcon },
+  carne: { label: "Carne", icon: BeefIcon },
+  pescado: { label: "Pescado", icon: FishIcon },
+  alcohol: { label: "Alcohol", icon: WineIcon },
+  postre: { label: "Postre", icon: CakeSliceIcon },
+}
+
+function DishRow({ dish, lang, open, onToggle }: { dish: MenuDish; lang: string; open: boolean; onToggle: () => void }) {
+  const t = useT()
+  const { state, play } = useSpeak()
+  return (
+    <li className={cn("border-border border-t first:border-t-0", dish.fit === "avoid" && "opacity-70")}>
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={onToggle}
+        className="hover:bg-muted/50 flex w-full cursor-pointer items-start gap-3 px-3.5 py-2.5 text-left transition-colors"
+      >
+        <span className="min-w-0 flex-1">
+          <span className="block text-[15px] leading-snug font-semibold">{dish.translation}</span>
+          {dish.original !== dish.translation && (
+            <span className="text-muted-foreground block text-[13px] italic" lang={lang}>
+              {dish.original}
+            </span>
+          )}
+          {(dish.tags.length > 0 || dish.why) && (
+            <span className="mt-1 flex flex-wrap items-center gap-1.5">
+              {dish.why && (
+                <span
+                  className={cn(
+                    "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold",
+                    dish.fit === "good" ? "bg-[#34C759]/12 text-[#248A3D]" : "bg-[#FF3B30]/10 text-[#D70015]"
+                  )}
+                >
+                  {dish.fit === "good" ? <SparklesIcon className="size-3" /> : <BanIcon className="size-3" />}
+                  {dish.why}
+                </span>
+              )}
+              {dish.tags.map((tag) => {
+                const view = MENU_TAG_VIEW[tag]
+                const Icon = view.icon
+                return (
+                  <span key={tag} className="bg-muted text-muted-foreground inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium">
+                    <Icon className="size-3" />
+                    {t(view.label)}
+                  </span>
+                )
+              })}
+            </span>
+          )}
+        </span>
+        {dish.price && <span className="shrink-0 text-[14px] font-semibold tabular-nums">{dish.price}</span>}
+      </button>
+      {open && (
+        <div className="animate-in fade-in slide-in-from-top-1 flex flex-col gap-2 px-3.5 pb-3 duration-300">
+          {dish.description && <p className="text-[14px] leading-snug">{dish.description}</p>}
+          <div className="bg-muted/70 flex flex-col gap-2 rounded-2xl p-3">
+            <span className="text-muted-foreground text-[11px] font-semibold tracking-wide uppercase">{t("Para pedirlo")}</span>
+            <p className="text-[18px] leading-tight font-semibold text-pretty" lang={lang}>
+              {dish.order}
+            </p>
+            <Button size="sm" className="h-9 self-start rounded-full px-4" aria-busy={state === "loading"} onClick={() => void play(dish.order, lang)}>
+              {state === "loading" ? (
+                <LoaderCircleIcon className="size-4 animate-spin" />
+              ) : (
+                <Volume2Icon className={cn("size-4", state === "playing" && "animate-pulse")} />
+              )}
+              {t("Pedilo por mí")}
+            </Button>
+          </div>
+        </div>
+      )}
+    </li>
+  )
+}
+
+const Menu: ComponentRenderer<Props<"Menu">> = () => {
+  const { data } = useEnv()
+  const t = useT()
+  const uiLang = useUiLang()
+  const menu = data.menu
+  // El primero de los recomendados arranca abierto: el pedido a un toque.
+  const [openId, setOpenId] = useState<string | null>(() => menu?.dishes.find((d) => d.fit === "good")?.id ?? null)
+  if (!menu || menu.dishes.length === 0) return null
+  const picks = menu.dishes.filter((d) => d.fit === "good")
+  const rest = menu.dishes.filter((d) => d.fit !== "good")
+  const avoid = menu.dishes.filter((d) => d.fit === "avoid").length
+  let language: string | null = null
+  try {
+    language = new Intl.DisplayNames([intlLocale(uiLang)], { type: "language" }).of(menu.lang.split("-")[0]) ?? null
+  } catch {
+    language = null
+  }
+  const toggle = (id: string) => setOpenId((cur) => (cur === id ? null : id))
+  return (
+    <article className="bg-card overflow-hidden rounded-[22px]" aria-label={t("La carta")}>
+      <header className="flex items-center gap-3 px-3.5 pt-3.5 pb-2">
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#FF9500] text-white">
+          <UtensilsIcon className="size-5" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-[17px] leading-tight font-semibold">{menu.restaurant ?? t("La carta")}</span>
+          <span className="text-muted-foreground text-[13px]">
+            {[
+              language && t("Traducida del {language}", { language }),
+              t("{n} platos", { n: menu.dishes.length }),
+              avoid > 0 && t("{n} no van con vos", { n: avoid }),
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          </span>
+        </span>
+      </header>
+      {picks.length > 0 && (
+        <section className="mx-2 mb-2 overflow-hidden rounded-[16px] bg-[#34C759]/[0.07]">
+          <h4 className="flex items-center gap-1.5 px-3.5 pt-2.5 text-[12px] font-semibold tracking-wide text-[#248A3D] uppercase">
+            <SparklesIcon className="size-3.5" />
+            {t("Para vos")}
+          </h4>
+          <ul>
+            {picks.map((d) => (
+              <DishRow key={d.id} dish={d} lang={menu.lang} open={openId === d.id} onToggle={() => toggle(d.id)} />
+            ))}
+          </ul>
+        </section>
+      )}
+      <ul className="border-border border-t">
+        {rest.map((d) => (
+          <DishRow key={d.id} dish={d} lang={menu.lang} open={openId === d.id} onToggle={() => toggle(d.id)} />
+        ))}
+      </ul>
+    </article>
+  )
+}
+
 /** Chips con los próximos pedidos que propone el modelo: tocar uno arma la pantalla siguiente. */
 const Refine: ComponentRenderer<Props<"Refine">> = ({ props }) => {
   const { followUp } = useEnv()
@@ -678,6 +840,7 @@ const renderers: Record<GenUiComponentName, ComponentRenderer<any>> = {
   Phrase,
   Story,
   Seen,
+  Menu,
   Refine,
 }
 

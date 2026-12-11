@@ -675,6 +675,7 @@ export async function runTool(
     }
     case "translation_transcript":
       return translationTranscriptTool()
+    case "open_camera":
     case "open_translator":
       // Lo abre el cliente (use-realtime-call); acá no llega, pero el switch tiene que cubrirlo.
       return { output: JSON.stringify({ opened: true }), cards: [] }

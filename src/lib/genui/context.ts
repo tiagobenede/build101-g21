@@ -1,4 +1,4 @@
-import type { GenUiPhrase, GenUiPlace, GenUiSeen, GenUiStory } from "./types"
+import type { GenUiMenu, GenUiPhrase, GenUiPlace, GenUiSeen, GenUiStory } from "./types"
 
 const normalize = (s: string) =>
   s
@@ -43,6 +43,7 @@ interface UserMessageInput {
   story?: GenUiStory | null
   seen?: GenUiSeen | null
   phrase?: GenUiPhrase | null
+  menu?: GenUiMenu | null
 }
 
 /** Mensaje compacto para el modelo de UI: solo lo necesario para componer la pantalla. */
@@ -56,6 +57,7 @@ export function buildGenUiUserMessage({
   story = null,
   seen = null,
   phrase = null,
+  menu = null,
 }: UserMessageInput): string {
   const data = {
     request,
@@ -78,6 +80,14 @@ export function buildGenUiUserMessage({
     ...(story && { story: { subject: story.subject, facts: story.facts.length, anecdote: Boolean(story.anecdote) } }),
     ...(seen && { seen: { name: seen.name, kind: seen.kind, placeId: seen.placeId } }),
     ...(phrase && { phrase: { translation: phrase.translation } }),
+    ...(menu && {
+      menu: {
+        restaurant: menu.restaurant,
+        dishes: menu.dishes.length,
+        picks: menu.dishes.filter((d) => d.fit === "good").map((d) => ({ name: d.translation, why: d.why })),
+        avoid: menu.dishes.filter((d) => d.fit === "avoid").length,
+      },
+    }),
   }
   return `Armá la pantalla para este pedido. Usá solo ids de "places".\n${JSON.stringify(data)}`
 }

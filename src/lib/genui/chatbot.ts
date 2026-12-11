@@ -115,6 +115,23 @@ export function chatbotVersion(source: string, data: GenUiData, lang: UiLang): s
     parts.push(c.here, places.map(c.place).join("\n\n"))
     if (/\bCompare\(/.test(source)) parts.push(c.compare)
   }
+  if (data.menu) {
+    const m = data.menu
+    parts.push(
+      lang === "en"
+        ? "Here's a translation of the menu items I could read from your photo:"
+        : "Acá tenés una traducción de los platos que pude leer en tu foto:",
+      m.dishes
+        .map(
+          (d, i) =>
+            `${i + 1}. **${d.original}** – ${d.translation}${d.price ? ` (${d.price})` : ""}${d.description ? `\n   ${d.description}` : ""}`
+        )
+        .join("\n"),
+      lang === "en"
+        ? "If you have any dietary restrictions, I'd recommend asking your server about the ingredients. To order, you could try saying the name of the dish and \"s'il vous plaît\". Bon appétit!"
+        : "Si tenés alguna restricción alimentaria, te recomiendo consultar los ingredientes con el mozo. Para pedir, podés decir el nombre del plato y \"s'il vous plaît\". ¡Buen provecho!"
+    )
+  }
   if (data.story) parts.push([data.story.subject, ...data.story.facts, data.story.anecdote].filter(Boolean).join(" "))
   if (data.phrase) parts.push(`"${data.phrase.text}" (${data.phrase.translation})${data.phrase.pronunciation ? ` — ${data.phrase.pronunciation}` : ""}`)
   parts.push(c.outro)

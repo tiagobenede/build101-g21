@@ -22,6 +22,7 @@ export const GENUI_COMPONENTS = [
   "Phrase",
   "Story",
   "Seen",
+  "Menu",
   "Refine",
 ] as const
 export type GenUiComponentName = (typeof GENUI_COMPONENTS)[number]
@@ -46,6 +47,7 @@ export const genUiSchemas = {
   Phrase: z.object({}),
   Story: z.object({}),
   Seen: z.object({}),
+  Menu: z.object({}),
   Refine: z.object({
     options: z
       .array(z.string())
@@ -66,6 +68,7 @@ const descriptions: Record<GenUiComponentName, string> = {
   Phrase: "La frase de `phrase` para decirle a alguien del lugar, con traducción, cómo se lee y botón para escucharla. Solo si hay `phrase`.",
   Story: "Los datos y la anécdota de `story`, como un guía. Solo si hay `story`.",
   Seen: "Lo que reconoció la cámara (`seen`): la foto del viajero, qué es y dónde está. Solo si hay `seen`; va primero.",
+  Menu: "La carta que leyó la cámara (`menu`): los platos traducidos, lo que le conviene arriba y lo que choca con su dieta marcado; tocar un plato muestra cómo pedirlo y lo dice en voz alta. Solo si hay `menu`.",
   Refine: "Chips al final con lo que el viajero probablemente quiera pedir después. Tocar uno pide la pantalla siguiente, sin escribir ni hablar.",
 }
 
@@ -112,6 +115,7 @@ export function buildGenUiLibrary<C>(renderers: Record<GenUiComponentName, C>) {
   const Phrase = defineComponent({ name: "Phrase", props: genUiSchemas.Phrase, description: descriptions.Phrase, component: renderers.Phrase })
   const Story = defineComponent({ name: "Story", props: genUiSchemas.Story, description: descriptions.Story, component: renderers.Story })
   const Seen = defineComponent({ name: "Seen", props: genUiSchemas.Seen, description: descriptions.Seen, component: renderers.Seen })
+  const Menu = defineComponent({ name: "Menu", props: genUiSchemas.Menu, description: descriptions.Menu, component: renderers.Menu })
   const Refine = defineComponent({
     name: "Refine",
     props: genUiSchemas.Refine,
@@ -129,6 +133,7 @@ export function buildGenUiLibrary<C>(renderers: Record<GenUiComponentName, C>) {
     Phrase.ref,
     Story.ref,
     Seen.ref,
+    Menu.ref,
     Refine.ref,
   ])
   const Screen = defineComponent({
@@ -139,7 +144,7 @@ export function buildGenUiLibrary<C>(renderers: Record<GenUiComponentName, C>) {
   })
 
   return createLibrary({
-    components: [Screen, Say, PlaceHero, PlaceList, RouteMap, Compare, Stop, Timeline, Weather, Phrase, Story, Seen, Refine],
+    components: [Screen, Say, PlaceHero, PlaceList, RouteMap, Compare, Stop, Timeline, Weather, Phrase, Story, Seen, Menu, Refine],
     root: "Screen",
   })
 }
@@ -174,6 +179,9 @@ story = Story()`,
   `root = Screen([seen, story])
 seen = Seen()
 story = Story()`,
+  `root = Screen([say, menu])
+say = Say("Pedite la sopa de cebolla: es el clásico y es liviana.")
+menu = Menu()`,
 ]
 
 /** Los mismos ejemplos con textos en inglés: el prompt en inglés usa estos (si no, copia el castellano). */
@@ -207,4 +215,7 @@ story = Story()`,
   `root = Screen([seen, story])
 seen = Seen()
 story = Story()`,
+  `root = Screen([say, menu])
+say = Say("Go for the onion soup: it's the classic and it's light.")
+menu = Menu()`,
 ]

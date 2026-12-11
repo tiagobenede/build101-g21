@@ -9,6 +9,7 @@ import { GenUiEnvProvider, genUiLibrary, type GenUiEnv } from "@/components/genu
 import { Button } from "@/components/ui/button"
 import { GENUI_EXAMPLES } from "@/lib/genui/library"
 import type { GenUiData, GenUiPlace } from "@/lib/genui/types"
+import { SAMPLE_MENU } from "@/lib/menu/sample"
 
 type Defaults = "tags" | "description" | "photoUrl" | "openNow" | "hoursToday" | "closesAt" | "closesInMinutes"
 const place = (p: Omit<GenUiPlace, Defaults> & Partial<GenUiPlace>): GenUiPlace => ({
@@ -55,6 +56,7 @@ const DATA: GenUiData = {
     pronunciation: "bonyúr, an cruasán e an cafe, sil vu plé",
     lang: "fr-FR",
   },
+  menu: SAMPLE_MENU,
   places: {
     picasso: place({ id: "picasso", name: "Museo Picasso", category: "Museo", photoUrl: PICASSO_PHOTO, openNow: true, closesAt: "18:00", closesInMinutes: 130, rating: 4.6, walkMinutes: 6, visitMinutes: 70, lat: 48.8599, lng: 2.3624 }),
     carnavalet: place({ id: "carnavalet", name: "Musée Carnavalet", category: "Museo", openNow: true, closesAt: "17:30", closesInMinutes: 35, rating: 4.7, walkMinutes: 4, visitMinutes: 60, lat: 48.8575, lng: 2.3625 }),
@@ -79,6 +81,7 @@ const SAMPLES: { title: string; note: string; lang: string; needsMap?: boolean }
   { title: "Phrase", note: "Frase para decirle a alguien; el botón la lee con la voz del sistema.", lang: `root = Screen([s, p])\ns = Say("Decilo así, tranqui.")\np = Phrase()` },
   { title: "Story", note: "Los datos y la anécdota de place_facts.", lang: `root = Screen([s, t])\ns = Say("El Picasso tiene historia.")\nt = Story()` },
   { title: "Seen", note: "Lo que reconoció la cámara, con tu foto.", lang: `root = Screen([v])\nv = Seen()` },
+  { title: "Menu", note: "La carta que leyó la cámara: lo que te conviene arriba, tocá un plato para pedirlo.", lang: `root = Screen([s, m])\ns = Say("Andá por la sopa de cebolla.")\nm = Menu()` },
   { title: "Refine", note: "Próximos pedidos que propone el modelo; tocar uno arma la pantalla siguiente.", lang: `root = Screen([r])\nr = Refine(["Comparalos", "Algo al aire libre", "Armame la tarde"])` },
   { title: "RouteMap", note: "Caminata en el mapa (usa Google Maps + Routes).", lang: `root = Screen([m])\nm = RouteMap("picasso")`, needsMap: true },
   ...GENUI_EXAMPLES.map((lang, i) => ({

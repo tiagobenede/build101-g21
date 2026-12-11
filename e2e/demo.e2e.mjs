@@ -10,6 +10,7 @@ const { chromium } = createRequire(import.meta.url)("playwright")
 
 const BASE = process.argv[2] ?? "http://localhost:3000"
 const OUT = process.argv[3] ?? "e2e/screenshots"
+const MENU_PHOTO = new URL("./fixtures/menu.jpg", import.meta.url).pathname
 mkdirSync(OUT, { recursive: true })
 
 let step = 0
@@ -35,7 +36,12 @@ const context = await browser.newContext({
 const page = await context.newPage()
 const errors = []
 page.on("pageerror", (err) => errors.push(err.message))
-const shot = (name) => page.screenshot({ path: `${OUT}/${name}.png` })
+const shot = async (name) => {
+  // A nearby notice can pop up mid-run (the plan step adds stops close by): close it for a clean shot.
+  for (const close of await page.getByRole("button", { name: "Dismiss", exact: true }).all()) await close.click().catch(() => {})
+  if (name !== "07-home") await page.waitForTimeout(250)
+  await page.screenshot({ path: `${OUT}/${name}.png` })
+}
 
 await check("landing is in English with a one-tap demo", async () => {
   await page.goto(`${BASE}/login`)
@@ -109,6 +115,41 @@ await check("one tap adds the whole afternoon to today's plan", async () => {
   await page.getByText(/Added \d stops to your day/).waitFor()
   await page.waitForTimeout(400)
   await shot("06b-plan-added")
+})
+
+await check("the camera reads a menu: dishes translated, picks for you on top", async () => {
+  await page.goto(`${BASE}/talk`)
+  await page.getByRole("button", { name: "Take a photo" }).first().click()
+  const camera = page.getByRole("dialog")
+  await camera.getByRole("radio", { name: "Menu" }).click()
+  await camera.getByText("Read the menu").waitFor()
+  await page.waitForTimeout(300)
+  await shot("10a-camera-menu")
+  await camera.locator('input[type="file"]').setInputFiles(MENU_PHOTO)
+  const menu = page.getByLabel("The menu")
+  await menu.getByText("French onion soup").waitFor({ timeout: 30_000 })
+  await menu.getByText("Translated from French").waitFor()
+  await menu.getByText("For you").waitFor()
+  // The first pick opens with the sentence to order it, in French.
+  await menu.getByText("Je voudrais la soupe à l'oignon, s'il vous plaît.").waitFor()
+  await page.waitForTimeout(800)
+  await shot("10b-menu")
+})
+
+await check("tapping another dish shows how to order it", async () => {
+  await page.getByRole("button", { name: /Beef bourguignon/ }).click()
+  await page.getByText("Je voudrais le bœuf bourguignon, s'il vous plaît.").waitFor()
+  await page.getByRole("button", { name: "Order it for me" }).waitFor()
+  await page.waitForTimeout(400)
+  await shot("10c-menu-order")
+})
+
+await check("the chatbot version of the menu is just a list", async () => {
+  await page.getByRole("button", { name: "What a chatbot would say" }).click()
+  await page.getByLabel("What a chatbot would say").getByText(/Burgundy snails/).first().waitFor()
+  await page.waitForTimeout(400)
+  await shot("10d-menu-chatbot")
+  await page.getByRole("button", { name: "Back to the screen" }).click()
 })
 
 await check("home shows today's plan and nearby places in English", async () => {

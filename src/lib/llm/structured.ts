@@ -5,7 +5,8 @@ import "server-only"
  * La usan visión (C-3) y la extracción de recomendaciones (C-5).
  */
 
-const RESPONSES_URL = "https://api.openai.com/v1/responses"
+// OPENAI_BASE_URL: otro server compatible (ej. el falso de e2e/fake-openai.mjs).
+const RESPONSES_URL = `${process.env.OPENAI_BASE_URL ?? "https://api.openai.com/v1"}/responses`
 
 export type StructuredRequest = {
   model: string
