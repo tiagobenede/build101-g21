@@ -207,7 +207,7 @@ export function useRealtimeCall(
           placesScreenRef.current =
             screen.kind === "show" && screen.placeIds.length > 1 ? { request: screen.request, placeIds: screen.placeIds, followed: false } : null
           if (screen.kind === "show")
-            onScreenRef.current?.({ request: screen.request, placeIds: screen.placeIds, story: screen.story, phrase: screen.phrase })
+            onScreenRef.current?.({ request: screen.request, placeIds: screen.placeIds, story: screen.story, phrase: screen.phrase, day: screen.day })
           if (screen.kind === "clear") onScreenRef.current?.(null)
           if (result.destination) destinationRef.current = result.destination
           if (ev.name === "open_translator") onOpenTranslatorRef.current?.()

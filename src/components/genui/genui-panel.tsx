@@ -19,15 +19,16 @@ interface GenUiPanelProps {
   ask: GenUiEnv["ask"]
   addToPlan: GenUiEnv["addToPlan"]
   followUp: GenUiEnv["followUp"]
+  setItemStatus?: GenUiEnv["setItemStatus"]
 }
 
 /** Pantalla generada por el modelo (OpenUI), dibujada con nuestros componentes mientras llega. */
-export function GenUiPanel({ screen, ask, addToPlan, followUp }: GenUiPanelProps) {
+export function GenUiPanel({ screen, ask, addToPlan, followUp, setItemStatus }: GenUiPanelProps) {
   const t = useT()
   const [chatbot, setChatbot] = useState(false)
   const env = useMemo<GenUiEnv | null>(
-    () => (screen.data ? { data: screen.data, ask, addToPlan, followUp } : null),
-    [screen.data, ask, addToPlan, followUp]
+    () => (screen.data ? { data: screen.data, ask, addToPlan, followUp, setItemStatus } : null),
+    [screen.data, ask, addToPlan, followUp, setItemStatus]
   )
 
   if (!env || !screen.response) {

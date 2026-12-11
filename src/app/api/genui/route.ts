@@ -8,7 +8,7 @@ import { buildGenUiLibrary, GENUI_COMPONENTS, GENUI_EXAMPLES, GENUI_EXAMPLES_EN 
 import { getUiLang } from "@/lib/i18n/server"
 import type { UiLang } from "@/lib/i18n/shared"
 import { genUiProvider, streamCompletion } from "@/lib/genui/provider"
-import { GENUI_DATA_PREFIX, MENU_TAGS, type GenUiData, type GenUiPlace } from "@/lib/genui/types"
+import { GENUI_DATA_PREFIX, MENU_TAGS, type GenUiData, type GenUiDay, type GenUiPlace } from "@/lib/genui/types"
 import { latLngSchema } from "@/lib/location/schema"
 import { getOpeningInfo } from "@/lib/places/details"
 import { closingInfo } from "@/lib/places/opening"
@@ -75,6 +75,7 @@ const bodySchema = z.object({
     })
     .nullable()
     .default(null),
+  day: z.boolean().default(false),
 })
 
 // El prompt de la biblioteca es siempre el mismo (uno por idioma): se arma una vez (y el proveedor lo cachea).
@@ -97,6 +98,7 @@ const buildPrompt = (lang: UiLang) =>
       "Weather solo si el clima importa para el pedido.",
       "Si hay phrase: Say corto y Phrase(), sin lugares salvo que el pedido los nombre.",
       "Si hay story: Say corto y Story(); si también hay un lugar en places, PlaceHero después.",
+      "Si hay day: Say corto con lo que sigue (nombrá la próxima actividad y su hora, en el idioma de los textos), Day() y Refine con 2 pedidos útiles para el resto del día.",
       "Si hay menu: Say corto con lo que le recomendás (nombrá 1 plato de picks) y Menu(), nada más (sin Refine).",
       "Si hay seen: Seen() primero; si hay story, Story() después. Sin PlaceHero del mismo lugar (Seen ya lo muestra).",
       "Si places_are_candidates es true, el viajero tocó o escribió el pedido sin la voz: places son opciones cerca, no la elección del agente. Elegí de 1 a 3 que respondan el pedido y mostrá solo esas (o un Timeline si pide un plan).",
@@ -203,9 +205,27 @@ export async function POST(req: Request) {
     ).map((p) => withOpening(p, googleIds.get(p.id), now, localTime, ctx.timeZone))
   )
   // Una frase, una historia o una foto se muestran aunque no haya lugares.
-  if (places.length === 0 && !story && !seen && !phrase && !menu)
+  if (places.length === 0 && !story && !seen && !phrase && !menu && !parsed.data.day)
     return Response.json({ error: "No hay lugares para mostrar." }, { status: 422 })
   const today = zonedDateKey(now, ctx.timeZone)
+  const companions = new Map(ctx.companions.map((c) => [c.userId, c.firstName]))
+  const todayItems = ctx.itinerary.filter((i) => zonedDateKey(new Date(i.starts_at), ctx.timeZone) === today)
+  const day: GenUiDay | null = parsed.data.day
+    ? {
+        items: todayItems.map((i) => ({
+          id: i.id,
+          time: zonedTimeValue(i.starts_at, ctx.timeZone),
+          endTime: i.ends_at ? zonedTimeValue(i.ends_at, ctx.timeZone) : null,
+          title: i.title,
+          placeId: i.place_id,
+          status: i.status,
+          locked: i.locked,
+          byPolo: i.source === "agent",
+          by: i.created_by && i.created_by !== ctx.userId ? (companions.get(i.created_by) ?? null) : null,
+        })),
+        nextId: todayItems.find((i) => i.status === "planned" && (i.ends_at ?? i.starts_at) > now.toISOString())?.id ?? null,
+      }
+    : null
   const itinerary = ctx.itinerary
     .filter((i) => zonedDateKey(new Date(i.starts_at), ctx.timeZone) === today && i.status !== "skipped")
     .map((i) => ({ time: zonedTimeValue(i.starts_at, ctx.timeZone), title: i.title, locked: i.locked }))
@@ -219,6 +239,7 @@ export async function POST(req: Request) {
     seen: seen && { ...seen, placeId: seen.placeId && places.some((p) => p.id === seen.placeId) ? seen.placeId : null },
     phrase,
     menu,
+    day,
   }
   const user = buildGenUiUserMessage({
     request: parsed.data.request,
@@ -231,6 +252,7 @@ export async function POST(req: Request) {
     seen: data.seen,
     phrase,
     menu,
+    day,
   })
 
   const signal = AbortSignal.any([req.signal, AbortSignal.timeout(TIMEOUT_MS)])

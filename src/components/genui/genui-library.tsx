@@ -8,6 +8,7 @@ import {
   BeefIcon,
   BookOpenIcon,
   CakeSliceIcon,
+  CalendarIcon,
   CalendarPlusIcon,
   CameraIcon,
   CheckIcon,
@@ -43,7 +44,7 @@ import { Button } from "@/components/ui/button"
 import { useLocation } from "@/components/location/location-provider"
 import { useWalkingRoute } from "@/hooks/use-walking-route"
 import { buildGenUiLibrary, type GenUiComponentName, type genUiSchemas } from "@/lib/genui/library"
-import type { GenUiData, GenUiPlace, MenuDish, MenuTag } from "@/lib/genui/types"
+import type { GenUiData, GenUiDayItem, GenUiPlace, MenuDish, MenuTag } from "@/lib/genui/types"
 import { intlLocale } from "@/lib/i18n/shared"
 import { formatDistance, distanceMeters, walkMinutes } from "@/lib/geo"
 import { pathMeters, remainingWalk, REROUTE_METERS } from "@/lib/maps/walk-progress"
@@ -68,6 +69,8 @@ export interface GenUiEnv {
   addToPlan: (place: GenUiPlace, time?: string, opts?: { quiet?: boolean }) => Promise<boolean>
   /** Un pedido nuevo tocado en un chip (Refine): sigue la conversación sin escribir ni hablar. */
   followUp: (request: string) => void
+  /** Marcar una actividad del plan como hecha (o volverla a pendiente). Resuelve si se guardó. */
+  setItemStatus?: (id: string, title: string, status: "planned" | "done") => Promise<boolean>
 }
 
 const GenUiEnvContext = createContext<GenUiEnv | null>(null)
@@ -803,6 +806,102 @@ const Menu: ComponentRenderer<Props<"Menu">> = () => {
   )
 }
 
+const Day: ComponentRenderer<Props<"Day">> = () => {
+  const { data, ask, setItemStatus } = useEnv()
+  const t = useT()
+  // Lo que marcó en esta pantalla, sin esperar a que vuelva a pedirla.
+  const [marked, setMarked] = useState<Partial<Record<string, "planned" | "done">>>({})
+  const day = data.day
+  if (!day) return null
+  if (day.items.length === 0)
+    return (
+      <div className="bg-card text-muted-foreground flex items-center gap-2 rounded-[18px] px-3.5 py-3 text-[14px]">
+        <CalendarIcon className="size-4" />
+        {t("Nada agendado para hoy.")}
+      </div>
+    )
+  const statusOf = (item: GenUiDayItem): GenUiDayItem["status"] => marked[item.id] ?? item.status
+  // Lo que sigue: el del server, o si ya lo marcó hecho, el próximo pendiente después de ese.
+  const from = Math.max(0, day.items.findIndex((i) => i.id === day.nextId))
+  const nextId = day.nextId ? (day.items.slice(from).find((i) => statusOf(i) === "planned" || statusOf(i) === "in_progress")?.id ?? null) : null
+  return (
+    <ol className="bg-card overflow-hidden rounded-[22px]" aria-label={t("Tu día")}>
+      {day.items.map((item, i) => {
+        const status = statusOf(item)
+        const done = status === "done"
+        const next = item.id === nextId
+        const toggle = async () => {
+          if (!setItemStatus) return
+          const to = done ? "planned" : "done"
+          setMarked((m) => ({ ...m, [item.id]: to }))
+          if (!(await setItemStatus(item.id, item.title, to)))
+            setMarked((m) => ({ ...m, [item.id]: undefined }))
+        }
+        return (
+          <li
+            key={item.id}
+            className={cn(
+              "animate-in fade-in slide-in-from-left-2 fill-mode-both flex items-start gap-3 px-3.5 py-3 duration-500",
+              i > 0 && "border-border border-t",
+              next && "bg-brand/[0.06]",
+              status === "skipped" && "opacity-50"
+            )}
+            style={{ animationDelay: `${i * 50}ms` }}
+          >
+            <button
+              type="button"
+              role="checkbox"
+              aria-checked={done}
+              aria-label={done ? t("{title}: hecho", { title: item.title }) : t("Marcar {title} como hecho", { title: item.title })}
+              disabled={!setItemStatus || status === "skipped"}
+              onClick={() => void toggle()}
+              className={cn(
+                "mt-0.5 flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-full border-2 transition-colors",
+                done ? "border-[#34C759] bg-[#34C759] text-white" : "border-muted-foreground/35 hover:border-[#34C759]"
+              )}
+            >
+              {done && <CheckIcon className="size-3.5" strokeWidth={3} />}
+            </button>
+            <span className="w-11 shrink-0 pt-0.5 text-[14px] font-semibold tabular-nums">{item.time}</span>
+            <span className="min-w-0 flex-1">
+              <span className={cn("block text-[15px] leading-snug", done && "text-muted-foreground line-through")}>{t(item.title)}</span>
+              <span className="text-muted-foreground mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px]">
+                {next && <span className="text-brand font-semibold">{t("Lo que sigue")}</span>}
+                {item.endTime && <span className="tabular-nums">{t("hasta las {time}", { time: item.endTime })}</span>}
+                {item.locked && (
+                  <span className="inline-flex items-center gap-1">
+                    <LockIcon className="size-3" />
+                    {t("Reserva")}
+                  </span>
+                )}
+                {item.byPolo && (
+                  <span className="text-brand inline-flex items-center gap-1">
+                    <SparklesIcon className="size-3" />
+                    {t("Lo sumó Polo")}
+                  </span>
+                )}
+                {item.by && <span>{t("Lo sumó {name}", { name: item.by })}</span>}
+              </span>
+            </span>
+            {item.placeId && (status === "planned" || status === "in_progress") && (
+              <Button
+                size="sm"
+                variant="secondary"
+                className="h-8 shrink-0 rounded-full px-3"
+                aria-label={t("Llevame a {name}", { name: item.title })}
+                onClick={() => ask(`Llevame a ${item.title}`, [item.placeId!])}
+              >
+                <NavigationIcon className="size-3.5" />
+                {t("Ir")}
+              </Button>
+            )}
+          </li>
+        )
+      })}
+    </ol>
+  )
+}
+
 /** Chips con los próximos pedidos que propone el modelo: tocar uno arma la pantalla siguiente. */
 const Refine: ComponentRenderer<Props<"Refine">> = ({ props }) => {
   const { followUp } = useEnv()
@@ -841,6 +940,7 @@ const renderers: Record<GenUiComponentName, ComponentRenderer<any>> = {
   Story,
   Seen,
   Menu,
+  Day,
   Refine,
 }
 

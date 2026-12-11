@@ -2,7 +2,6 @@
 
 import {
   CalendarClockIcon,
-  ChevronLeftIcon,
   CameraIcon,
   LanguagesIcon,
   MapIcon,
@@ -15,11 +14,10 @@ import {
   VolumeXIcon,
 } from "lucide-react"
 import dynamic from "next/dynamic"
-import Link from "next/link"
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { toast } from "sonner"
 
-import { addItem } from "@/app/itinerary/actions"
+import { addItem, setItemStatus as saveItemStatus } from "@/app/itinerary/actions"
 import { GenUiPanel } from "@/components/genui/genui-panel"
 
 import { useT, useUiLang } from "@/components/i18n/lang-provider"
@@ -29,6 +27,7 @@ import type { MapPlace, MapStop } from "@/components/location/map-view"
 import { PlaceNotification } from "@/components/rumbo/place-notification"
 import { ScrollFade } from "@/components/rumbo/scroll-fade"
 import { CameraSheet } from "@/components/camera/camera-sheet"
+import { TalkMenu } from "@/components/nav/talk-menu"
 import { TranslatorTips, type TipScan } from "@/components/translate/translator-tips"
 import { TranslatorPanel } from "@/components/translate/translator-panel"
 import { MicWave } from "@/components/rumbo/mic-wave"
@@ -151,8 +150,23 @@ export function TalkClient({ location, nextCommitment, places, mapPlaces, stops 
   }, [genui.screen?.data])
   const showWithoutVoice = useCallback(
     (request: string) =>
-      void showScreen({ request, placeIds: followUpPlaceIds(screenIdsRef.current, nearbyIds, MAX_SCREEN_PLACES), candidates: true }),
+      void (DAY_REQUEST.test(request)
+        ? showScreen({ request, placeIds: [], day: true })
+        : showScreen({ request, placeIds: followUpPlaceIds(screenIdsRef.current, nearbyIds, MAX_SCREEN_PLACES), candidates: true })),
     [showScreen, nearbyIds]
+  )
+  // Marcar hecha una actividad desde la pantalla del día: se guarda y el agente se entera.
+  const setItemStatus = useCallback(
+    async (id: string, title: string, status: "planned" | "done") => {
+      const res = await saveItemStatus(id, status)
+      if (!res.ok) {
+        toast.error(t(res.error))
+        return false
+      }
+      note(status === "done" ? `En la pantalla, el viajero marcó "${title}" como hecho.` : `En la pantalla, el viajero volvió a poner "${title}" como pendiente.`)
+      return true
+    },
+    [note, t]
   )
   // Un chip de Refine: con la llamada abierta es como decírselo a Polo (contesta y arma la
   // pantalla, uno solo); sin llamada, la pantalla se arma igual.
@@ -374,13 +388,9 @@ export function TalkClient({ location, nextCommitment, places, mapPlaces, stops 
 
   return (
     <main className="relative flex h-dvh flex-col overflow-hidden">
-      {/* Solo volver y el mapa, flotando: se tienen que ver sobre el glow. */}
+      {/* Solo el menú y el mapa, flotando: se tienen que ver sobre el glow. */}
       <header className="animate-in fade-in absolute inset-x-0 top-0 z-30 mx-auto duration-500 flex w-full max-w-md items-center justify-between px-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
-        <Button asChild variant="ghost" size="icon" className={GLASS_BUTTON} aria-label={t("Volver")}>
-          <Link href="/">
-            <ChevronLeftIcon className="size-5" />
-          </Link>
-        </Button>
+        <TalkMenu buttonClassName={GLASS_BUTTON} />
         <Button
           variant="ghost"
           size="icon"
@@ -426,7 +436,7 @@ export function TalkClient({ location, nextCommitment, places, mapPlaces, stops 
           {genui.screen && (
             <ScrollFade className="max-h-[45%] min-h-0 shrink-0">
               <div className="py-2">
-                <GenUiPanel key={genui.screen.id} screen={genui.screen} ask={ask} addToPlan={addToPlan} followUp={followUp} />
+                <GenUiPanel key={genui.screen.id} screen={genui.screen} ask={ask} addToPlan={addToPlan} followUp={followUp} setItemStatus={setItemStatus} />
               </div>
             </ScrollFade>
           )}
@@ -470,7 +480,7 @@ export function TalkClient({ location, nextCommitment, places, mapPlaces, stops 
             <ScrollFade className="relative z-10 mx-auto min-h-0 w-full max-w-md flex-1 px-4 pt-28">
               <div className="flex flex-col gap-2 py-2">
                 {genui.screen ? (
-                  <GenUiPanel key={genui.screen.id} screen={genui.screen} ask={ask} addToPlan={addToPlan} followUp={followUp} />
+                  <GenUiPanel key={genui.screen.id} screen={genui.screen} ask={ask} addToPlan={addToPlan} followUp={followUp} setItemStatus={setItemStatus} />
                 ) : (
                   call.places.map((place) => <PlaceNotification key={place.id} place={place} now={now.getTime()} />)
                 )}
@@ -627,7 +637,9 @@ function RoundToggle({ on, onClick, label, icon }: RoundToggleProps) {
 const MAX_SCREEN_PLACES = 6
 
 /** Pedidos de ejemplo para probar la pantalla generada sin hablar. */
-const TRY_WITHOUT_VOICE = ["¿Qué hay para ver cerca?", "Armame la tarde", "Compará los museos", "Un café a pocos minutos"]
+const TRY_WITHOUT_VOICE = ["¿Qué hay para ver cerca?", "¿Qué tengo hoy?", "Armame la tarde", "Compará los museos"]
+/** Un pedido sin la voz que es sobre el plan de hoy (se muestra el día, no lugares). */
+const DAY_REQUEST = /\b(my day|today's plan|what's next|itinerary)\b|qué tengo hoy|mi día|qué sigue|itinerario/i
 
 const SLOT_MS = 30 * 60_000
 

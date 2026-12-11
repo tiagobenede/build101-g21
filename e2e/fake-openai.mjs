@@ -17,11 +17,16 @@ function parseUserMessage(text) {
 
 const has = (s, ...words) => words.some((w) => s.includes(w))
 
-export function screenFor({ request = "", places = [], itinerary_today = [], local_time = "16:00", story, seen, phrase, menu }) {
+export function screenFor({ request = "", places = [], itinerary_today = [], local_time = "16:00", story, seen, phrase, menu, day }) {
   const r = request.toLowerCase()
   const ids = places.map((p) => p.id)
   const [first, ...rest] = ids
   const q = (s) => JSON.stringify(s)
+  if (day) {
+    // Itinerary titles come in Spanish (demo seed); a real model translates them in Say.
+    const next = day.next ? "Here's your day, and what's next." : "Nothing else today."
+    return ["root = Screen([say, day, next])", `say = Say(${q(next)})`, "day = Day()", `next = Refine(${q(["Plan my afternoon", "What's nearby?"])})`]
+  }
   if (menu) {
     const pick = menu.picks?.[0]?.name ?? "the first dish"
     return ["root = Screen([say, menu])", `say = Say(${q(`Go for the ${pick}: it's the classic here.`)})`, "menu = Menu()"]

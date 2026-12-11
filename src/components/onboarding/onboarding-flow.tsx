@@ -68,7 +68,7 @@ export function OnboardingFlow({ demo = false }: OnboardingFlowProps) {
   const save = useCallback(
     async (result: Parameters<typeof completeOnboarding>[0], origin?: HTMLElement) => {
       setSaving(true)
-      router.prefetch("/")
+      router.prefetch("/talk")
       const transition = origin ? playSuccessTransition(origin) : null
       const [res] = await Promise.all([
         completeOnboarding(result).catch(() => ({ ok: false as const, error: "No pude guardar tu perfil." })),
@@ -80,11 +80,11 @@ export function OnboardingFlow({ demo = false }: OnboardingFlowProps) {
         toast.error(t(res.error))
         return
       }
-      router.replace("/")
+      router.replace("/talk")
       router.refresh()
       if (!transition) return
       // El overlay vive fuera de React: se desvanece cuando la home ya está montada.
-      await waitForPath("/")
+      await waitForPath("/talk")
       await new Promise((r) => setTimeout(r, HOME_SETTLE_MS))
       await transition.dismiss()
     },

@@ -1,4 +1,4 @@
-import type { GenUiMenu, GenUiPhrase, GenUiPlace, GenUiSeen, GenUiStory } from "./types"
+import type { GenUiDay, GenUiMenu, GenUiPhrase, GenUiPlace, GenUiSeen, GenUiStory } from "./types"
 
 const normalize = (s: string) =>
   s
@@ -44,6 +44,7 @@ interface UserMessageInput {
   seen?: GenUiSeen | null
   phrase?: GenUiPhrase | null
   menu?: GenUiMenu | null
+  day?: GenUiDay | null
 }
 
 /** Mensaje compacto para el modelo de UI: solo lo necesario para componer la pantalla. */
@@ -58,6 +59,7 @@ export function buildGenUiUserMessage({
   seen = null,
   phrase = null,
   menu = null,
+  day = null,
 }: UserMessageInput): string {
   const data = {
     request,
@@ -86,6 +88,12 @@ export function buildGenUiUserMessage({
         dishes: menu.dishes.length,
         picks: menu.dishes.filter((d) => d.fit === "good").map((d) => ({ name: d.translation, why: d.why })),
         avoid: menu.dishes.filter((d) => d.fit === "avoid").length,
+      },
+    }),
+    ...(day && {
+      day: {
+        items: day.items.map((i) => ({ time: i.time, title: i.title, status: i.status, locked: i.locked })),
+        next: day.items.find((i) => i.id === day.nextId)?.title ?? null,
       },
     }),
   }

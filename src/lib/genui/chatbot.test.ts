@@ -33,6 +33,7 @@ const data: GenUiData = {
   seen: null,
   phrase: null,
   menu: null,
+  day: null,
 }
 
 describe("chatbotVersion", () => {

@@ -599,6 +599,11 @@ async function whereAmITool(location: LatLng | null): Promise<ToolResult> {
 }
 
 /** La última charla con el traductor, entera, si terminó hace poco. */
+async function showDayTool(location: LatLng | null): Promise<ToolResult> {
+  const ctx = await getTravelerContext({ location })
+  return { output: JSON.stringify({ shown: true, plan: await freshPlan(await createClient(), ctx, await serverNow()) }), cards: [] }
+}
+
 async function translationTranscriptTool(): Promise<ToolResult> {
   const translation = await recentTranslation(await createClient())
   if (!translation) return fail("No hay una charla reciente con el traductor.")
@@ -673,6 +678,8 @@ export async function runTool(
       const args = toolSchemas.remember.safeParse(fixed)
       return args.success ? rememberTool(args.data, location) : invalid
     }
+    case "show_day":
+      return showDayTool(location)
     case "translation_transcript":
       return translationTranscriptTool()
     case "open_camera":

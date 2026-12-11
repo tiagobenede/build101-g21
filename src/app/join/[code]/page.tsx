@@ -28,7 +28,7 @@ async function JoinTrip({ params }: JoinTripProps) {
   if (!user) redirect("/login")
 
   const r = await joinTrip(supabase, code)
-  if (r.ok) redirect("/")
+  if (r.ok) redirect("/talk")
   const t = await getT()
 
   return (
@@ -36,7 +36,7 @@ async function JoinTrip({ params }: JoinTripProps) {
       <h1 className="text-2xl font-semibold">{t("No pude sumarte al viaje")}</h1>
       <p className="text-muted-foreground text-[15px]">{t(r.error)}</p>
       <Button asChild className="rounded-full">
-        <Link href="/">{t("Volver al inicio")}</Link>
+        <Link href="/talk">{t("Volver al inicio")}</Link>
       </Button>
     </main>
   )

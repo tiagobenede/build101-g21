@@ -26,6 +26,6 @@ async function OnboardingGate({ searchParams }: OnboardingPageProps) {
     data: { user },
   } = await supabase.auth.getUser()
   if (!user) redirect("/login")
-  if (!(await needsOnboarding(supabase, user.id))) redirect("/")
+  if (!(await needsOnboarding(supabase, user.id))) redirect("/talk")
   return <OnboardingFlow demo={demo === "1"} />
 }

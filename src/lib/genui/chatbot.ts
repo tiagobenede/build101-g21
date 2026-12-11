@@ -115,6 +115,17 @@ export function chatbotVersion(source: string, data: GenUiData, lang: UiLang): s
     parts.push(c.here, places.map(c.place).join("\n\n"))
     if (/\bCompare\(/.test(source)) parts.push(c.compare)
   }
+  if (data.day) {
+    parts.push(
+      lang === "en" ? "Here's your schedule for today:" : "Este es tu itinerario de hoy:",
+      data.day.items.length
+        ? data.day.items.map((i) => `- **${i.time}**${i.endTime ? `–${i.endTime}` : ""}: ${translate(lang, i.title)}${i.status === "done" ? (lang === "en" ? " (completed)" : " (hecho)") : ""}`).join("\n")
+        : lang === "en" ? "You don't have anything scheduled." : "No tenés nada agendado.",
+      lang === "en"
+        ? "Remember to leave enough time to get between activities, and check opening hours in advance. I can't update your itinerary, so make sure to keep your calendar up to date!"
+        : "Acordate de dejar tiempo para moverte entre actividades y revisar los horarios. No puedo actualizar tu itinerario, ¡así que mantené tu calendario al día!"
+    )
+  }
   if (data.menu) {
     const m = data.menu
     parts.push(

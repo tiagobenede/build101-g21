@@ -20,7 +20,7 @@ generated with OpenUI. You can tap it, it takes you somewhere, and it changes yo
 | 0:15–0:22 | Place card with photo, walk time, open hours | Tap **Take me** → walking map. Move the joystick a bit: the minutes drop | *"Tap and it takes you there."* |
 | 0:22–0:27 | Compare table | Tap the chip **Compare them** | *"No typing: the next step is a tap."* |
 | 0:27–0:37 | Afternoon plan | Say: **"Plan my afternoon."** The plan keeps the 19:30 meeting (lock icon). Tap **Add all to my day** | *"It plans around what you already have and puts it in your day."* |
-| 0:37–0:42 | Home | Show today's list: stops marked **Added by Polo** above the 19:30 meeting | |
+| 0:37–0:42 | Your day | Say: **"What's my day?"** Polo draws the day: stops marked **Added by Polo**, the 19:30 meeting, **Up next** highlighted. Tick one off | *"No tabs, no home screen. You ask, it draws."* |
 | 0:42–0:50 | Back on the plan screen | Tap **What a chatbot would say**, scroll the wall of text, pause on the line under it ("N words, ~N s to read and not a single button"). Tap **Back to the screen** | *"Same answer from a chatbot: hundreds of words and nothing to tap."* |
 | 0:50–0:55 | Same screen | Tap **View OpenUI Lang** | *"Under the hood: OpenUI Lang streamed by the model, drawn with our own components."* |
 | 0:55–1:00 | End card | Polo icon + "Polo — the guide that walks with you" + "Built with OpenUI · @openuidev" | *"Burn the chat."* |

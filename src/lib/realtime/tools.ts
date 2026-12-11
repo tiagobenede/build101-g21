@@ -96,6 +96,7 @@ export const toolSchemas = {
         `Gustos que se suman al perfil (o se sacan si avoid). Usá el de la lista si encaja (${INTEREST_TAGS.join(", ")}); si no, el gusto en 1 a 3 palabras como lo dijo ('McDonald's', 'hospitales'). Ej.: 'me encantan los autos clásicos' → ["autos"]. null si no es un gusto.`
       ),
   }),
+  show_day: z.object({}),
   translation_transcript: z.object({}),
   open_translator: z.object({}),
   open_camera: z.object({
@@ -134,6 +135,8 @@ const descriptions: Record<ToolName, string> = {
     "Muestra en la pantalla el mapa con la caminata hasta un lugar y devuelve los minutos y metros reales a pie. Usalo cuando quiera ir a un lugar: 'llevame', 'dale, vamos', '¿cómo llego?', 'mostrame cómo ir'.",
   where_am_i:
     "Dónde está parado ahora el viajero: calle, esquina más cercana (a cuántos metros) y coordenadas. Usalo cuando pregunte dónde está, en qué calle o esquina, o sus coordenadas, si se movió desde que empezó la llamada. No muestra nada en pantalla.",
+  show_day:
+    "Muestra en la pantalla el plan de hoy (horarios, qué es fijo, qué agregaste vos) y te lo devuelve actualizado. Usalo cuando pregunte qué tiene hoy, cómo viene el día, qué sigue o su itinerario. Después contale en una o dos frases lo que sigue.",
   edit_itinerary:
     "Cambia el plan del viaje: add (agrega un lugar o actividad), move (cambia el horario), remove, done, skip, undo (deshace el último cambio). Devuelve el plan de hoy actualizado. Las reservas no se pueden cambiar.",
   remember:

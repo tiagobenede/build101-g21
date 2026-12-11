@@ -7,7 +7,7 @@ const PLACE_TOOLS = new Set(["recommend_nearby", "search_places", "search_events
 const MAX_SCREEN_PLACES = 6
 
 export type ScreenUpdate =
-  | { kind: "show"; request: string; placeIds: string[]; story?: GenUiStory; phrase?: GenUiPhrase }
+  | { kind: "show"; request: string; placeIds: string[]; story?: GenUiStory; phrase?: GenUiPhrase; day?: boolean }
   | { kind: "clear" }
   | { kind: "none" }
 
@@ -65,6 +65,12 @@ export function screenFromTool(name: unknown, rawArgs: unknown, cards: PlaceCard
       placeIds: [],
       phrase: { text, translation, lang, pronunciation: typeof pronunciation === "string" ? pronunciation : null },
     }
+  }
+
+  // El día: al pedirlo y después de cada cambio al plan (la pantalla muestra cómo quedó).
+  if (name === "show_day") return { kind: "show", request: "Mi día de hoy", placeIds: [], day: true }
+  if (name === "edit_itinerary") {
+    return parseObject(output).ok === true ? { kind: "show", request: "Mi día de hoy, con el cambio", placeIds: [], day: true } : { kind: "none" }
   }
 
   if (!PLACE_TOOLS.has(name)) return { kind: "none" }

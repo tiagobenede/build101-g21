@@ -39,7 +39,7 @@ page.on("pageerror", (err) => errors.push(err.message))
 const shot = async (name) => {
   // A nearby notice can pop up mid-run (the plan step adds stops close by): close it for a clean shot.
   for (const close of await page.getByRole("button", { name: "Dismiss", exact: true }).all()) await close.click().catch(() => {})
-  if (name !== "07-home") await page.waitForTimeout(250)
+  await page.waitForTimeout(250)
   await page.screenshot({ path: `${OUT}/${name}.png` })
 }
 
@@ -152,13 +152,37 @@ await check("the chatbot version of the menu is just a list", async () => {
   await page.getByRole("button", { name: "Back to the screen" }).click()
 })
 
-await check("home shows today's plan and nearby places in English", async () => {
+await check("the app is Polo: / opens the talk screen, no tab bar", async () => {
   await page.goto(`${BASE}/`)
-  await page.getByRole("heading", { name: "Today" }).waitFor({ timeout: 30_000 })
-  await page.getByText("Meeting friends at the Jardin du Luxembourg").waitFor()
-  await page.getByText(/places nearby/).waitFor()
-  await page.waitForTimeout(1200)
-  await shot("07-home")
+  await page.waitForURL("**/talk", { timeout: 30_000 })
+  await page.getByRole("button", { name: "Talk to Polo", exact: true }).waitFor({ timeout: 30_000 })
+  if (await page.getByRole("navigation", { name: "Main" }).count()) throw new Error("the tab bar is still there")
+})
+
+await check("what's my day: today's plan as a generated screen, done with a tap", async () => {
+  await page.getByRole("button", { name: "What's my day?" }).click()
+  const day = page.getByLabel("Your day")
+  await day.getByText("Meeting friends at the Jardin du Luxembourg").waitFor({ timeout: 30_000 })
+  await day.getByText("Added by Polo").first().waitFor()
+  await day.getByText("Up next").waitFor()
+  await page.waitForTimeout(600)
+  await shot("07-day")
+  const box = day.getByRole("checkbox", { name: /^Mark .* as done$/ }).first()
+  const name = (await box.getAttribute("aria-label")).replace(/^Mark (.*) as done$/, "$1")
+  await box.click()
+  await day.getByRole("checkbox", { name: `${name}: done` }).waitFor({ timeout: 10_000 })
+  // "Up next" moves on to the following item.
+  await day.getByText("Up next").waitFor()
+  await shot("07b-day-done")
+})
+
+await check("the menu holds language, trip, profile and demo reset", async () => {
+  await page.getByRole("button", { name: "Menu", exact: true }).click()
+  const menu = page.getByRole("menu", { name: "Menu" })
+  await menu.getByText("What Polo knows about you").waitFor()
+  await menu.getByRole("button", { name: /Reset demo/ }).waitFor()
+  await shot("07c-menu")
+  await page.keyboard.press("Escape")
 })
 
 await check("switching to Spanish turns the app (and Polo) to Spanish", async () => {
@@ -170,11 +194,12 @@ await check("switching to Spanish turns the app (and Polo) to Spanish", async ()
   await context.addCookies([{ name: "polo-lang", value: "en", url: BASE }])
 })
 
-await check("reset demo puts the accounts back as they start", async () => {
-  await page.goto(`${BASE}/profile`)
+await check("reset demo (from the menu) puts the accounts back as they start", async () => {
+  await page.goto(`${BASE}/talk`)
   await page.waitForLoadState("networkidle")
+  await page.getByRole("button", { name: "Menu", exact: true }).click()
   page.once("dialog", (d) => d.accept())
-  await page.getByRole("button", { name: /Reset demo/ }).click()
+  await page.getByRole("menu", { name: "Menu" }).getByRole("button", { name: /Reset demo/ }).click()
   await page.waitForURL("**/login", { timeout: 30_000 })
 })
 

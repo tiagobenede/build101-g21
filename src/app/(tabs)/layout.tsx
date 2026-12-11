@@ -1,36 +1,14 @@
-import { connection } from "next/server"
-import { Suspense } from "react"
+import { BackToPolo } from "@/components/nav/back-to-polo"
 
-import { TabBar } from "@/components/nav/tab-bar"
-import { FALLBACK_TINT, findDemoAccount } from "@/lib/demo-accounts"
-import { createClient } from "@/lib/supabase/server"
-
-/** Pantallas con la barra de abajo. /talk queda afuera: es pantalla completa. */
+/**
+ * Las pantallas de antes (mapa, viaje, perfil) quedan por URL y desde el menú de Polo:
+ * sin barra de abajo, solo la vuelta a la charla.
+ */
 export default function TabsLayout({ children }: { children: React.ReactNode }) {
   return (
     <>
       {children}
-      <Suspense fallback={<TabBar me={null} />}>
-        <TabBarWithMe />
-      </Suspense>
+      <BackToPolo />
     </>
-  )
-}
-
-async function TabBarWithMe() {
-  await connection()
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  if (!user) return <TabBar me={null} />
-  const account = findDemoAccount(user.email)
-  return (
-    <TabBar
-      me={{
-        initials: account?.initials ?? (user.email ?? "").slice(0, 2).toUpperCase(),
-        tint: account?.tint ?? FALLBACK_TINT,
-      }}
-    />
   )
 }

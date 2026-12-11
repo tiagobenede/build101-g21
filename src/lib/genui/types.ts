@@ -80,6 +80,27 @@ export type GenUiMenu = {
   dishes: MenuDish[]
 }
 
+/** Una actividad del plan de hoy (componente Day). */
+export type GenUiDayItem = {
+  id: string
+  /** HH:MM local. */
+  time: string
+  endTime: string | null
+  title: string
+  /** Lugar de `places` (para "Llevame"), si la actividad es en un lugar conocido. */
+  placeId: string | null
+  status: "planned" | "in_progress" | "done" | "skipped"
+  /** Una reserva: el agente no la mueve. */
+  locked: boolean
+  /** La sumó Polo (desde la voz o la pantalla). */
+  byPolo: boolean
+  /** La sumó otra persona del viaje compartido (su nombre). */
+  by: string | null
+}
+
+/** El plan de hoy y qué sigue. */
+export type GenUiDay = { items: GenUiDayItem[]; nextId: string | null }
+
 /** Datos que acompañan a una pantalla generada: los componentes buscan acá por id. */
 export type GenUiData = {
   origin: LatLng
@@ -91,6 +112,7 @@ export type GenUiData = {
   seen: GenUiSeen | null
   phrase: GenUiPhrase | null
   menu: GenUiMenu | null
+  day: GenUiDay | null
 }
 
 /** Lo que pide la llamada de voz (tool show_ui o resultado de una recomendación). */
@@ -107,6 +129,8 @@ export type GenUiRequest = {
   seen?: GenUiSeen | null
   phrase?: GenUiPhrase | null
   menu?: GenUiMenu | null
+  /** El plan de hoy (componente Day): "¿qué tengo hoy?" o después de cambiar el plan. */
+  day?: boolean
 }
 
 /** Primera línea del stream: los datos; después, OpenUI Lang. */
