@@ -32,6 +32,7 @@ Both are strong but optional.
 ## Tips
 
 - Cut the dead air while the voice connects (0:05) and while screens stream if it takes >2 s.
+- The real model picks its own follow-up chips. If **Compare them** isn't offered, just say "Compare them".
 - Captions matter: many people watch muted. Put the italic lines on screen.
 - Don't show a map error. If Google Maps fails in the deployment, skip **Take me** and go straight to Compare.
 - The 19:30 meeting only shows if the demo clock is before it. Reset the demo right before recording.
