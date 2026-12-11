@@ -1,3 +1,4 @@
+import type { UiLang } from "@/lib/i18n/shared"
 import "server-only"
 
 import type { z } from "zod"
@@ -41,9 +42,10 @@ Devolvé JSON {"keywords": [...]} con 0 a 3 palabras clave cortas (1 o 2 palabra
 Solo cosas que sirven para recomendarle lugares o planes. Si no dijo nada útil, {"keywords": []}.`
 
 /** Palabras clave de una respuesta del viajero (las burbujas de la pantalla). */
-export async function extractKeywords(question: number, text: string): Promise<string[]> {
+export async function extractKeywords(question: number, text: string, lang: UiLang = "es"): Promise<string[]> {
   const title = ONBOARDING_QUESTIONS[question - 1]?.title ?? ""
-  const { keywords } = await jsonCompletion(keywordsSchema, KEYWORDS_SYSTEM, `Pregunta: ${title}\nRespuesta: ${text}`, 80)
+  const system = lang === "en" ? `${KEYWORDS_SYSTEM}\nEscribí las palabras clave en INGLÉS ("cars", "curious", "early bird", "gluten free").` : KEYWORDS_SYSTEM
+  const { keywords } = await jsonCompletion(keywordsSchema, system, `Pregunta: ${title}\nRespuesta: ${text}`, 80)
   return keywords
 }
 
@@ -59,12 +61,16 @@ Devolvé JSON con esta forma:
 - Nada que no haya dicho el viajero. Lo que dice el guía no cuenta como dato.`
 
 /** Perfil completo a partir de la transcripción de la charla. */
-export async function extractInsights(turns: TranscriptTurn[]): Promise<Extraction> {
+export async function extractInsights(turns: TranscriptTurn[], lang: UiLang = "es"): Promise<Extraction> {
   const text = ONBOARDING_QUESTIONS.map((q) => {
     const lines = turns.filter((t) => t.question === q.id).map((t) => `${t.role === "user" ? "Viajero" : "Polo"}: ${t.text}`)
     return lines.length > 0 ? `Pregunta ${q.id} — ${q.title}\n${lines.join("\n")}` : null
   })
     .filter(Boolean)
     .join("\n\n")
-  return jsonCompletion(extractionSchema, INSIGHTS_SYSTEM, text, 3_000)
+  const system =
+    lang === "en"
+      ? `${INSIGHTS_SYSTEM}\n- title, summary, detail, why y mobility en INGLÉS. Los valores fijos (pace, schedule, interest, diet, kind) quedan como están arriba.`
+      : INSIGHTS_SYSTEM
+  return jsonCompletion(extractionSchema, system, text, 3_000)
 }

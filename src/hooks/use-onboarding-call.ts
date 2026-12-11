@@ -8,6 +8,7 @@ import { ONBOARDING_QUESTIONS } from "@/lib/onboarding/questions"
 import type { TranscriptTurn } from "@/lib/onboarding/schema"
 import { advanceQuestion, applyCapture, INITIAL_ONBOARDING, type OnboardingState } from "@/lib/onboarding/state"
 import { connectRealtime, type RealtimeConnection, type RealtimeEvent } from "@/lib/realtime/connection"
+import { tNow } from "@/components/i18n/lang-provider"
 
 import type { CallState } from "./voice-session-types"
 
@@ -183,7 +184,7 @@ export function useOnboardingCall(onFinished: (end: OnboardingEnd) => void): Onb
         }
         case "response.done": {
           const response = ev.response as { status?: string; status_details?: { error?: { message?: string } } } | undefined
-          if (response?.status === "failed") toast.error(response.status_details?.error?.message ?? "La respuesta falló.")
+          if (response?.status === "failed") toast.error(response.status_details?.error?.message ?? tNow("La respuesta falló."))
           // Las respuestas de los tools entran cuando terminó el turno, y el agente sigue hablando.
           const outputs = outputsRef.current
           outputsRef.current = []
@@ -231,7 +232,7 @@ export function useOnboardingCall(onFinished: (end: OnboardingEnd) => void): Onb
       timersRef.current.push(setTimeout(finish, MAX_CALL_MS))
       return true
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "No se pudo conectar la voz.")
+      toast.error(tNow(err instanceof Error ? err.message : "No se pudo conectar la voz."))
       setState("off")
       return false
     }

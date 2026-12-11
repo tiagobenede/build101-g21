@@ -3,6 +3,8 @@
 import { gsap } from "gsap"
 import { useLayoutEffect, useRef, useState } from "react"
 
+import { useT } from "@/components/i18n/lang-provider"
+
 interface QuestionHeadlineProps {
   /** Número y texto de la pregunta actual. */
   step: number
@@ -13,6 +15,7 @@ interface QuestionHeadlineProps {
 /** Titular de la pregunta: la vieja se va hacia arriba y la nueva sube desde abajo. */
 export function QuestionHeadline({ step, total, title }: QuestionHeadlineProps) {
   const ref = useRef<HTMLDivElement>(null)
+  const t = useT()
   const [shown, setShown] = useState({ step, title })
 
   useLayoutEffect(() => {
@@ -44,7 +47,7 @@ export function QuestionHeadline({ step, total, title }: QuestionHeadlineProps) 
   return (
     <div ref={ref} className="flex flex-col items-center gap-2 px-6 text-center" aria-live="polite">
       <span className="text-muted-foreground text-[13px] font-medium tracking-wide tabular-nums">
-        {shown.step} de {total}
+        {t("{step} de {total}", { step: shown.step, total })}
       </span>
       <h1 className="max-w-md text-[28px] leading-tight font-semibold tracking-tight text-balance sm:text-[34px]">{shown.title}</h1>
     </div>

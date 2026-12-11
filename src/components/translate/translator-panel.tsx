@@ -39,7 +39,9 @@ interface TranslatorPanelProps {
  * Al desmontarse corta todo (nada queda cobrando).
  */
 export function TranslatorPanel({ location, defaultTheirLang, onTurn, onExit, children }: TranslatorPanelProps) {
-  const [myLang, setMyLang] = useState<Lang>("es")
+  // Tu idioma arranca en el de la app (inglés o castellano); se puede cambiar.
+  const uiLang = useUiLang()
+  const [myLang, setMyLang] = useState<Lang>(uiLang)
   const [theirLang, setTheirLang] = useState<Lang>(defaultTheirLang)
   /** Si el viajero eligió el idioma a mano, no se lo pisa. */
   const chosenRef = useRef(false)

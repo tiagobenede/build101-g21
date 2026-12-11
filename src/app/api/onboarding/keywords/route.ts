@@ -3,6 +3,7 @@ import { z } from "zod"
 import { extractKeywords } from "@/lib/onboarding/extract"
 import { LAST_QUESTION } from "@/lib/onboarding/questions"
 import { allowRequest } from "@/lib/realtime/rate-limit"
+import { getUiLang } from "@/lib/i18n/server"
 import { createClient } from "@/lib/supabase/server"
 
 const bodySchema = z.object({
@@ -26,7 +27,7 @@ export async function POST(req: Request) {
   }
 
   try {
-    return Response.json({ keywords: await extractKeywords(parsed.data.question, parsed.data.text) })
+    return Response.json({ keywords: await extractKeywords(parsed.data.question, parsed.data.text, await getUiLang()) })
   } catch (err) {
     console.error("[onboarding] keywords failed", err instanceof Error ? err.message : err)
     return Response.json({ keywords: [] })

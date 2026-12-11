@@ -22,6 +22,7 @@ import { findNewPlaces, placeToFeature } from "@/lib/realtime/match-places"
 import { ResponseQueue } from "@/lib/realtime/response-queue"
 import type { ToolResult } from "@/lib/realtime/tools"
 import { onTableChange } from "@/lib/supabase/client"
+import { tNow } from "@/components/i18n/lang-provider"
 
 import type { CallState, MentionedPlace, PlaceCard, VoiceCall } from "./voice-session-types"
 
@@ -130,7 +131,7 @@ export function useRealtimeCall(
     connRef.current = null
     queueRef.current = null
     setState("off")
-    if (reason) toast.info(reason)
+    if (reason) toast.info(tNow(reason))
   }, [])
 
   const showPlaces = useCallback((cards: PlaceCard[]) => {
@@ -205,7 +206,7 @@ export function useRealtimeCall(
   const finishResponse = useCallback(
     (response: ResponseDone | undefined) => {
       if (response?.status === "failed") {
-        toast.error(response.status_details?.error?.message ?? "La respuesta falló.")
+        toast.error(response.status_details?.error?.message ?? tNow("La respuesta falló."))
       }
       costRef.current += estimateUsageCost(response?.usage)
       setCostUsd(costRef.current)
@@ -261,7 +262,7 @@ export function useRealtimeCall(
         case "error": {
           const message = (ev.error as { message?: string } | undefined)?.message ?? "Error en la llamada."
           console.error("[realtime]", message)
-          toast.error(message)
+          toast.error(tNow(message))
           break
         }
       }
@@ -344,7 +345,7 @@ export function useRealtimeCall(
       touch()
       setState("thinking")
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "No se pudo conectar la voz.")
+      toast.error(tNow(err instanceof Error ? err.message : "No se pudo conectar la voz."))
       setState("off")
     }
   }, [end, handleEvent, micMuted, scheduleRefresh, speakerMuted])

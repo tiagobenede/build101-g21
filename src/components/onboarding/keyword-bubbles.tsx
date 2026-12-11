@@ -3,6 +3,7 @@
 import { gsap } from "gsap"
 import { useLayoutEffect, useRef, type CSSProperties } from "react"
 
+import { useT } from "@/components/i18n/lang-provider"
 import type { Keyword } from "@/lib/onboarding/state"
 
 /** Las últimas que se ven: las viejas dejan lugar a las nuevas. */
@@ -22,6 +23,7 @@ interface KeywordBubblesProps {
  * un pop elástico y el texto sube adentro (animación del BubbleMenu, con GSAP).
  */
 export function KeywordBubbles({ keywords }: KeywordBubblesProps) {
+  const t = useT()
   const visible = keywords.slice(-MAX_VISIBLE)
   const animated = useRef(new Set<string>())
   const bubbles = useRef(new Map<string, HTMLElement>())
@@ -45,7 +47,7 @@ export function KeywordBubbles({ keywords }: KeywordBubblesProps) {
   }, [visible])
 
   return (
-    <ul className="flex max-w-xl flex-wrap justify-center gap-2.5 px-6" aria-label="Lo que fuiste contando">
+    <ul className="flex max-w-xl flex-wrap justify-center gap-2.5 px-6" aria-label={t("Lo que fuiste contando")}>
       {visible.map((k, i) => (
         <li key={k.id}>
           <span
@@ -64,7 +66,7 @@ export function KeywordBubbles({ keywords }: KeywordBubblesProps) {
               }}
               className="inline-block leading-[1.2]"
             >
-              {k.text}
+              {t(k.text)}
             </span>
           </span>
         </li>

@@ -4,8 +4,10 @@ import { gsap } from "gsap"
 import { CheckIcon } from "lucide-react"
 import { useLayoutEffect, useRef, useState } from "react"
 
+import { useT } from "@/components/i18n/lang-provider"
 import { Button } from "@/components/ui/button"
 import { ONBOARDING_QUESTIONS } from "@/lib/onboarding/questions"
+import type { T } from "@/lib/i18n/shared"
 import type { OnboardingState } from "@/lib/onboarding/state"
 import { cn } from "@/lib/utils"
 
@@ -17,12 +19,12 @@ interface OnboardingReviewProps {
 }
 
 /** Ritmo, horarios, presupuesto y movilidad en frases cortas. */
-function profileChips({ pace, schedule, dailyBudget, mobility }: OnboardingState): string[] {
+function profileChips({ pace, schedule, dailyBudget, mobility }: OnboardingState, t: T): string[] {
   return [
-    pace && `Ritmo ${pace}`,
-    schedule && (schedule === "madrugador" ? "Madrugador" : "Noctámbulo"),
-    dailyBudget !== null && `~${dailyBudget} € por día`,
-    mobility && `Movilidad: ${mobility}`,
+    pace && t(pace === "tranquilo" ? "Ritmo tranquilo" : "Ritmo intenso"),
+    schedule && t(schedule === "madrugador" ? "Madrugador" : "Noctámbulo"),
+    dailyBudget !== null && t("~{n} € por día", { n: dailyBudget }),
+    mobility && t("Movilidad: {m}", { m: mobility }),
   ].filter((c): c is string => Boolean(c))
 }
 
@@ -33,7 +35,8 @@ function profileChips({ pace, schedule, dailyBudget, mobility }: OnboardingState
 export function OnboardingReview({ onboarding, saving, onConfirm }: OnboardingReviewProps) {
   const [rejected, setRejected] = useState<Set<string>>(new Set())
   const rootRef = useRef<HTMLDivElement>(null)
-  const chips = profileChips(onboarding)
+  const t = useT()
+  const chips = profileChips(onboarding, t)
 
   useLayoutEffect(() => {
     const blocks = rootRef.current?.querySelectorAll("[data-block]")
@@ -61,8 +64,8 @@ export function OnboardingReview({ onboarding, saving, onConfirm }: OnboardingRe
   return (
     <div ref={rootRef} className="mx-auto flex w-full max-w-md flex-col gap-6 px-4 pt-14 pb-32">
       <header data-block className="invisible flex flex-col gap-1.5">
-        <h1 className="text-[30px] leading-tight font-semibold tracking-tight">Esto es lo que entendí</h1>
-        <p className="text-muted-foreground text-[15px]">Tocá lo que no va para sacarlo. Lo demás lo uso para recomendarte en el viaje.</p>
+        <h1 className="text-[30px] leading-tight font-semibold tracking-tight">{t("Esto es lo que entendí")}</h1>
+        <p className="text-muted-foreground text-[15px]">{t("Tocá lo que no va para sacarlo. Lo demás lo uso para recomendarte en el viaje.")}</p>
       </header>
 
       <div className="flex flex-col gap-5">
@@ -77,7 +80,7 @@ export function OnboardingReview({ onboarding, saving, onConfirm }: OnboardingRe
         )}
         {groups.map(({ question, insights }) => (
           <section key={question.id} data-block className="invisible flex flex-col gap-2">
-            <h2 className="text-muted-foreground px-1 text-[13px] font-medium">{question.title}</h2>
+            <h2 className="text-muted-foreground px-1 text-[13px] font-medium">{t(question.title)}</h2>
             <div className="bg-card flex flex-col overflow-hidden rounded-2xl shadow-[0_1px_3px_rgba(0,0,0,0.06)]">
               {insights.map((insight, i) => {
                 const off = rejected.has(insight.title)
@@ -102,8 +105,8 @@ export function OnboardingReview({ onboarding, saving, onConfirm }: OnboardingRe
                       {!off && <CheckIcon className="size-3" strokeWidth={3} />}
                     </span>
                     <span className="flex min-w-0 flex-col gap-0.5">
-                      <span className={cn("text-[15px] font-semibold", off && "line-through")}>{insight.title}</span>
-                      <span className="text-muted-foreground text-[13px] leading-snug">{insight.summary}</span>
+                      <span className={cn("text-[15px] font-semibold", off && "line-through")}>{t(insight.title)}</span>
+                      <span className="text-muted-foreground text-[13px] leading-snug">{t(insight.summary)}</span>
                     </span>
                   </button>
                 )
@@ -120,7 +123,7 @@ export function OnboardingReview({ onboarding, saving, onConfirm }: OnboardingRe
           disabled={saving}
           onClick={(e) => onConfirm(rejected, e.currentTarget)}
         >
-          Confirmar y empezar
+          {t("Confirmar y empezar")}
         </Button>
       </div>
     </div>

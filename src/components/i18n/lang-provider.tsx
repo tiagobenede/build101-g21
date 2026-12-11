@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation"
 import { createContext, useCallback, useContext, useMemo } from "react"
 
-import { DEFAULT_UI_LANG, makeT, UI_LANG_COOKIE, type T, type UiLang } from "@/lib/i18n/shared"
+import { DEFAULT_UI_LANG, makeT, parseUiLang, translate, UI_LANG_COOKIE, type T, type UiLang, type Vars } from "@/lib/i18n/shared"
 
 const LangContext = createContext<UiLang>(DEFAULT_UI_LANG)
 
@@ -29,3 +29,7 @@ export function useSetUiLang() {
     [router]
   )
 }
+
+/** Fuera de React (callbacks de hooks, avisos): traduce al idioma de la página (`<html lang>`). */
+export const tNow = (es: string, vars?: Vars): string =>
+  translate(parseUiLang(typeof document === "undefined" ? null : document.documentElement.lang), es, vars)

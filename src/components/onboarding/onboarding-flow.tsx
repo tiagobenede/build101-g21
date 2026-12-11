@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import { toast } from "sonner"
 
 import { completeOnboarding } from "@/app/onboarding/actions"
+import { useT } from "@/components/i18n/lang-provider"
 import { useOnboardingCall, type OnboardingEnd } from "@/hooks/use-onboarding-call"
 import { useSimulatedOnboarding } from "@/hooks/use-simulated-onboarding"
 import { LAST_QUESTION, ONBOARDING_QUESTIONS } from "@/lib/onboarding/questions"
@@ -52,6 +53,7 @@ interface OnboardingFlowProps {
 
 export function OnboardingFlow({ demo = false }: OnboardingFlowProps) {
   const router = useRouter()
+  const t = useT()
   const [phase, setPhase] = useState<Phase>("intro")
   const [landed, setLanded] = useState(false)
   const [failed, setFailed] = useState(false)
@@ -75,7 +77,7 @@ export function OnboardingFlow({ demo = false }: OnboardingFlowProps) {
       if (!res.ok) {
         await transition?.dismiss()
         setSaving(false)
-        toast.error(res.error)
+        toast.error(t(res.error))
         return
       }
       router.replace("/")
@@ -86,7 +88,7 @@ export function OnboardingFlow({ demo = false }: OnboardingFlowProps) {
       await new Promise((r) => setTimeout(r, HOME_SETTLE_MS))
       await transition.dismiss()
     },
-    [router]
+    [router, t]
   )
 
   // El agente cerró (o lo salteó): al resumen, o directo a la home si no contó nada.
@@ -103,11 +105,11 @@ export function OnboardingFlow({ demo = false }: OnboardingFlowProps) {
       summarize(end)
         .then(setReview)
         .catch((err: unknown) => {
-          toast.error(err instanceof Error ? err.message : "No pude armar tu resumen.")
+          toast.error(t(err instanceof Error ? err.message : "No pude armar tu resumen."))
           void save(null)
         })
     },
-    [save]
+    [save, t]
   )
   // La prop no cambia durante la vida de la pantalla: siempre se llama al mismo hook.
   const call = (demo ? useSimulatedOnboarding : useOnboardingCall)(onFinished)
@@ -174,13 +176,13 @@ export function OnboardingFlow({ demo = false }: OnboardingFlowProps) {
           thinking && "pointer-events-none opacity-0"
         )}
       >
-        Ahora no, saltear
+        {t("Ahora no, saltear")}
       </button>
 
       <div
         className={cn("flex min-h-[9.5rem] w-full items-end justify-center pt-20 transition-opacity duration-500", thinking && "opacity-0")}
       >
-        {landed && <QuestionHeadline step={question.id} total={LAST_QUESTION} title={question.title} />}
+        {landed && <QuestionHeadline step={question.id} total={LAST_QUESTION} title={t(question.title)} />}
       </div>
 
       <div className="flex flex-1 items-center justify-center">
@@ -197,12 +199,12 @@ export function OnboardingFlow({ demo = false }: OnboardingFlowProps) {
         )}
         {thinking && (
           <span role="status" className="sr-only">
-            Armando tu resumen…
+            {t("Armando tu resumen…")}
           </span>
         )}
         {failed && (
           <button type="button" onClick={() => void open()} className="text-muted-foreground text-[15px] underline underline-offset-4">
-            No pude conectar la voz. Tocá para reintentar.
+            {t("No pude conectar la voz. Tocá para reintentar.")}
           </button>
         )}
       </div>

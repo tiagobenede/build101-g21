@@ -3,6 +3,7 @@ import { z } from "zod"
 import { extractInsights } from "@/lib/onboarding/extract"
 import { transcriptSchema } from "@/lib/onboarding/schema"
 import { allowRequest } from "@/lib/realtime/rate-limit"
+import { getUiLang } from "@/lib/i18n/server"
 import { createClient } from "@/lib/supabase/server"
 
 const bodySchema = z.object({ transcript: transcriptSchema })
@@ -23,7 +24,7 @@ export async function POST(req: Request) {
   }
 
   try {
-    return Response.json(await extractInsights(parsed.data.transcript))
+    return Response.json(await extractInsights(parsed.data.transcript, await getUiLang()))
   } catch (err) {
     console.error("[onboarding] insights failed", err instanceof Error ? err.message : err)
     return Response.json({ error: "No pude armar tu resumen." }, { status: 502 })

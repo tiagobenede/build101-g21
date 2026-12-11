@@ -6,6 +6,7 @@ import { toast } from "sonner"
 
 import { savePing } from "@/app/location/actions"
 import type { LatLng } from "@/lib/geo"
+import { tNow } from "@/components/i18n/lang-provider"
 import {
   headingFromVector,
   shouldRefresh,
@@ -100,7 +101,7 @@ export function LocationProvider({ children }: { children: ReactNode }) {
 
   const setSource = useCallback((next: LocationSource) => {
     if (next === "real" && !("geolocation" in navigator)) {
-      toast.error("Este navegador no tiene GPS. Sigo con la ubicación simulada.")
+      toast.error(tNow("Este navegador no tiene GPS. Sigo con la ubicación simulada."))
       return
     }
     setSourceState(next)
@@ -160,7 +161,7 @@ export function LocationProvider({ children }: { children: ReactNode }) {
         setHeading(Number.isFinite(pos.coords.heading) ? pos.coords.heading : null)
       },
       () => {
-        toast.error("No tengo permiso de ubicación. Sigo con la simulada.")
+        toast.error(tNow("No tengo permiso de ubicación. Sigo con la simulada."))
         setSourceState("mock")
       },
       { enableHighAccuracy: true }

@@ -16,6 +16,7 @@ import {
 import { connectTranslation, type TranslationConnection } from "@/lib/translate/connection"
 import { UtteranceBuilder, type Utterance } from "@/lib/translate/utterances"
 import { SentenceSplitter, VoiceQueue } from "@/lib/translate/voice"
+import { tNow } from "@/components/i18n/lang-provider"
 
 /** off: sin mic · ready: mic listo, nada abierto (no cobra) · connecting · listening · finishing: termina de traducir. */
 export type TranslatorState = "off" | "ready" | "connecting" | "listening" | "finishing"
@@ -85,7 +86,7 @@ export function useTranslator({
         console.error("[translate] voz", err)
         if (voiceFailedRef.current) return
         voiceFailedRef.current = true
-        toast.error("No pude poner voz a la traducción; sigue el texto.")
+        toast.error(tNow("No pude poner voz a la traducción; sigue el texto."))
       })),
     []
   )
@@ -274,7 +275,7 @@ export function useTranslator({
       try {
         await open(who)
       } catch (err) {
-        toast.error(err instanceof Error ? err.message : "No se pudo abrir la traducción.")
+        toast.error(tNow(err instanceof Error ? err.message : "No se pudo abrir la traducción."))
         const d = activeRef.current
         if (d?.speaker === who) {
           activeRef.current = null
@@ -302,7 +303,7 @@ export function useTranslator({
       keepMicWhilePlaying(true)
       setState("ready")
     } catch {
-      toast.error("Necesito permiso de micrófono para traducir.")
+      toast.error(tNow("Necesito permiso de micrófono para traducir."))
     } finally {
       if (generation === generationRef.current) startingRef.current = false
     }
@@ -341,7 +342,7 @@ export function useTranslator({
     const timer = setInterval(() => {
       const d = activeRef.current
       if (d?.conn && Date.now() - d.lastOutputAt > ACTIVE_MAX_MS) {
-        toast("Corté la traducción: nadie habló en un minuto.")
+        toast(tNow("Corté la traducción: nadie habló en un minuto."))
         void release()
       }
     }, TICK_MS)

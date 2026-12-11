@@ -5,6 +5,7 @@ import { toast } from "sonner"
 
 import type { PlaceCard } from "@/hooks/voice-session-types"
 import type { LatLng } from "@/lib/geo"
+import { tNow } from "@/components/i18n/lang-provider"
 
 type SeenKind = "lugar" | "obra" | "otro"
 type VisionData = {
@@ -55,7 +56,7 @@ export function usePhotoLookup(
       if (busyRef.current) return
       busyRef.current = true
       setBusy(true)
-      const toastId = toast.loading("Mirando la foto…")
+      const toastId = toast.loading(tNow("Mirando la foto…"))
       onStart?.()
       const location = getLocation()
       try {
@@ -67,7 +68,7 @@ export function usePhotoLookup(
         }
         const seen = await postJson<VisionData>("/api/vision", { method: "POST", body: form })
         if (!seen.name) {
-          toast.error("No reconocí qué es. Probá con otra foto, más de frente.", { id: toastId })
+          toast.error(tNow("No reconocí qué es. Probá con otra foto, más de frente."), { id: toastId })
           onFail?.("no se reconoció qué hay en la foto")
           return
         }
@@ -94,7 +95,7 @@ export function usePhotoLookup(
           photoUrl: URL.createObjectURL(photo),
         })
       } catch (err) {
-        toast.error(err instanceof Error ? err.message : "No pude reconocer la foto.", { id: toastId })
+        toast.error(tNow(err instanceof Error ? err.message : "No pude reconocer la foto."), { id: toastId })
         onFail?.("falló el análisis de la foto")
       } finally {
         busyRef.current = false

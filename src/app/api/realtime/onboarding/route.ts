@@ -4,13 +4,14 @@ import { EPHEMERAL_KEY_TTL_SECONDS, REALTIME_MODEL, REALTIME_VOICE, TURN_DETECTI
 import { allowSessionMint } from "@/lib/realtime/rate-limit"
 import { buildOnboardingInstructions, onboardingGreeting } from "@/lib/onboarding/instructions"
 import { ONBOARDING_TOOL_DEFINITIONS } from "@/lib/onboarding/schema"
+import { getUiLang } from "@/lib/i18n/server"
 import { createClient } from "@/lib/supabase/server"
 
 const CLIENT_SECRETS_URL = "https://api.openai.com/v1/realtime/client_secrets"
 /** Turnos cortos: una reacción y una pregunta. */
 const MAX_OUTPUT_TOKENS = 400
 /** Transcripción del viajero: de ahí salen las burbujas y el resumen (barata, ~US$0,003/min). */
-const TRANSCRIPTION = { model: "gpt-4o-mini-transcribe", language: "es" }
+const transcription = (language: string) => ({ model: "gpt-4o-mini-transcribe", language })
 
 type SessionResponse =
   | { success: true; data: { key: string; model: string; conversationId: string; greeting: string } }
@@ -39,6 +40,7 @@ export async function POST() {
     return fail(500, "No se pudo leer el perfil.")
   }
   const firstName = (profile.full_name as string).split(" ")[0]
+  const lang = await getUiLang()
 
   const res = await fetch(CLIENT_SECRETS_URL, {
     method: "POST",
@@ -48,7 +50,7 @@ export async function POST() {
       session: {
         type: "realtime",
         model: REALTIME_MODEL,
-        instructions: buildOnboardingInstructions(firstName),
+        instructions: buildOnboardingInstructions(firstName, lang),
         output_modalities: ["audio"],
         max_output_tokens: MAX_OUTPUT_TOKENS,
         tools: ONBOARDING_TOOL_DEFINITIONS,
@@ -58,7 +60,7 @@ export async function POST() {
           input: {
             turn_detection: { ...TURN_DETECTION, create_response: false },
             noise_reduction: { type: "near_field" },
-            transcription: TRANSCRIPTION,
+            transcription: transcription(lang),
           },
           output: { voice: REALTIME_VOICE },
         },
@@ -76,6 +78,6 @@ export async function POST() {
   // Sin fila en `conversations`: el onboarding no guarda turnos ni recomendaciones.
   return NextResponse.json<SessionResponse>({
     success: true,
-    data: { key, model: REALTIME_MODEL, conversationId: crypto.randomUUID(), greeting: onboardingGreeting(firstName) },
+    data: { key, model: REALTIME_MODEL, conversationId: crypto.randomUUID(), greeting: onboardingGreeting(firstName, lang) },
   })
 }

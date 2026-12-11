@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react"
 import { toast } from "sonner"
 
 import { onTableChange } from "@/lib/supabase/client"
+import { tNow } from "@/components/i18n/lang-provider"
 
 /**
  * Viaje compartido: avisa cuando otra persona del viaje suma o mueve algo del plan
@@ -26,10 +27,10 @@ export function useCompanionActivity(companionNames: Record<string, string>) {
       const old = change.old as { starts_at?: string }
       if (change.eventType === "INSERT" && row.created_by) {
         const name = namesRef.current[row.created_by]
-        if (name) toast(`${name} sumó ${row.title ?? "algo"} al plan`)
+        if (name) toast(tNow("{name} sumó {what} al plan", { name, what: row.title ?? tNow("algo") }))
       } else if (change.eventType === "UPDATE" && row.updated_by && old.starts_at !== row.starts_at) {
         const name = namesRef.current[row.updated_by]
-        if (name) toast(`${name} cambió la hora de ${row.title ?? "una actividad"}`)
+        if (name) toast(tNow("{name} cambió la hora de {what}", { name, what: row.title ?? tNow("una actividad") }))
       }
     }).then((stop) => {
       if (cancelled) stop()
