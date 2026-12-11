@@ -46,7 +46,7 @@ export function screenFor({ request = "", places = [], itinerary_today = [], loc
       `next = Refine(${q(["Take me to the closest", "Plan my afternoon"])})`,
     ]
   }
-  if (has(r, "plan", "tarde", "afternoon", "armame")) {
+  if (has(r, "plan", "tarde", "afternoon", "armame", "minutos libres")) {
     const [h, m] = local_time.split(":").map(Number)
     const at = (mins) => {
       const t = h * 60 + m + mins
@@ -98,6 +98,12 @@ const MENU = {
 }
 
 const server = createServer(async (req, res) => {
+  // Voice: the ephemeral key. The WebRTC side is played by e2e/fake-realtime (in the browser).
+  if (req.method === "POST" && req.url.endsWith("/realtime/client_secrets")) {
+    res.writeHead(200, { "Content-Type": "application/json" })
+    res.end(JSON.stringify({ value: "ek_fake" }))
+    return
+  }
   if (req.method === "POST" && req.url.endsWith("/responses")) {
     let body = ""
     for await (const chunk of req) body += chunk

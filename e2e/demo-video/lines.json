@@ -1,0 +1,84 @@
+{
+ "voices": {
+  "narrator": "JBFqnCBsd6RMkjVDRZzb",
+  "polo": "cgSgspJ2msm6clMCkdW9",
+  "user": "iP95p4xoKVk53GoZ742B"
+ },
+ "lines": [
+  [
+   "n1",
+   "narrator",
+   "Ask a chatbot where to go in Paris, and you get paragraphs. Meet Polo."
+  ],
+  [
+   "p0",
+   "polo",
+   "Hi Lucas! You're three minutes from the Louvre. What are you in the mood for?"
+  ],
+  [
+   "u1",
+   "user",
+   "What's worth seeing around here?"
+  ],
+  [
+   "p1",
+   "polo",
+   "The Louvre is three minutes away, and it's right up your alley. Want a plan for the afternoon?"
+  ],
+  [
+   "n2",
+   "narrator",
+   "No typing. The next step is a tap, and one more puts it all in your day."
+  ],
+  [
+   "n3",
+   "narrator",
+   "The same answer from a chatbot: a wall of words, and nothing to tap."
+  ],
+  [
+   "u2",
+   "user",
+   "Plan my afternoon."
+  ],
+  [
+   "p2",
+   "polo",
+   "Here's your afternoon. I kept your seven thirty with friends at the Luxembourg."
+  ],
+  [
+   "u3",
+   "user",
+   "What's my day looking like?"
+  ],
+  [
+   "p3",
+   "polo",
+   "Pont des Arts is up next, then the Louvre, and your friends at seven thirty."
+  ],
+  [
+   "u4",
+   "user",
+   "Can you read this menu for me?"
+  ],
+  [
+   "p4",
+   "polo",
+   "Sure, give me a second."
+  ],
+  [
+   "p5",
+   "polo",
+   "Go for the French onion soup. It's the classic here. Tap a dish and I'll order it for you."
+  ],
+  [
+   "n4",
+   "narrator",
+   "Under the hood: OpenUI Lang, streamed by the model, and drawn with our own components."
+  ],
+  [
+   "n5",
+   "narrator",
+   "Polo. The guide that walks with you. Burn the chat."
+  ]
+ ]
+}

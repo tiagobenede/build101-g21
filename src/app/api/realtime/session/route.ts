@@ -16,7 +16,8 @@ import { buildSessionInstructions } from "@/lib/realtime/session-context"
 import { TOOL_DEFINITIONS } from "@/lib/realtime/tools"
 import { createClient } from "@/lib/supabase/server"
 
-const CLIENT_SECRETS_URL = "https://api.openai.com/v1/realtime/client_secrets"
+// OPENAI_BASE_URL: otro server compatible (ej. el falso de e2e/fake-openai.mjs).
+const CLIENT_SECRETS_URL = `${process.env.OPENAI_BASE_URL ?? "https://api.openai.com/v1"}/realtime/client_secrets`
 
 type SessionResponse =
   | { success: true; data: { key: string; model: string; conversationId: string; greeting: string } }
