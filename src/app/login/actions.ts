@@ -23,7 +23,12 @@ export async function loginAsDemo(_prev: LoginState, formData: FormData): Promis
   const { data, error } = await supabase.auth.signInWithPassword({ email: parsed.data.email, password })
   if (error) {
     console.error("[login] signInWithPassword failed", error.message)
-    return { error: "No se pudo iniciar sesión. ¿Está corriendo Supabase local?" }
+    return {
+      error:
+        process.env.NODE_ENV === "development"
+          ? "No se pudo iniciar sesión. ¿Está corriendo Supabase local?"
+          : "No se pudo iniciar sesión. Probá de nuevo en un rato.",
+    }
   }
 
   const account = findDemoAccount(parsed.data.email)
